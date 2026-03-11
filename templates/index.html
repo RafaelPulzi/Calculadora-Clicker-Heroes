@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Clicker Heroes Dashboard</title>
+
+<style>
+
+body{
+font-family: Arial;
+background:#0f172a;
+color:white;
+padding:40px;
+}
+
+.container{
+max-width:1100px;
+margin:auto;
+}
+
+h1{
+text-align:center;
+margin-bottom:40px;
+}
+
+form{
+text-align:center;
+margin-bottom:40px;
+}
+
+button{
+padding:10px 20px;
+background:#22c55e;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+.dashboard{
+display:grid;
+grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+gap:20px;
+}
+
+.card{
+background:#1e293b;
+padding:25px;
+border-radius:10px;
+text-align:center;
+box-shadow:0 0 10px rgba(0,0,0,0.3);
+}
+
+.card h2{
+font-size:18px;
+color:#94a3b8;
+margin-bottom:10px;
+}
+
+.card p{
+font-size:22px;
+font-weight:bold;
+color:#22c55e;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Clicker Heroes Save Dashboard</h1>
+
+<form method="POST" enctype="multipart/form-data">
+<input type="file" name="savefile" required>
+<button type="submit">Importar Save</button>
+</form>
+
+{% if stats %}
+
+<div class="dashboard">
+
+<div class="card">
+<h2>Zona Atual</h2>
+<p>{{ stats.zone }}</p>
+</div>
+
+<div class="card">
+<h2>Gold</h2>
+<p>{{ stats.gold }}</p>
+</div>
+
+<div class="card">
+<h2>Hero Souls</h2>
+<p>{{ stats.heroSouls }}</p>
+</div>
+
+<div class="card">
+<h2>Ancient Souls</h2>
+<p>{{ stats.ancientSouls }}</p>
+</div>
+
+<div class="card">
+<h2>DPS Total</h2>
+<p>{{ stats.dps }}</p>
+</div>
+
+</div>
+
+{% endif %}
+
+</div>
+
+</body>
+</html>
