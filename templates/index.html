@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+
 <title>Clicker Heroes Dashboard</title>
 
 <style>
@@ -17,23 +18,25 @@ max-width:1100px;
 margin:auto;
 }
 
-h1{
-text-align:center;
-margin-bottom:40px;
+.tabs{
+display:flex;
+gap:10px;
+margin-bottom:30px;
 }
 
-form{
-text-align:center;
-margin-bottom:40px;
-}
-
-button{
+.tab-button{
 padding:10px 20px;
-background:#22c55e;
-border:none;
-border-radius:6px;
+background:#1e293b;
 cursor:pointer;
-font-weight:bold;
+border-radius:6px;
+}
+
+.tab{
+display:none;
+}
+
+.active{
+display:block;
 }
 
 .dashboard{
@@ -47,22 +50,67 @@ background:#1e293b;
 padding:25px;
 border-radius:10px;
 text-align:center;
-box-shadow:0 0 10px rgba(0,0,0,0.3);
 }
 
-.card h2{
-font-size:18px;
-color:#94a3b8;
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+td,th{
+border:1px solid #334155;
+padding:8px;
+}
+
+/* HERO GRID */
+
+.heroes-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+gap:20px;
+}
+
+.hero-card{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+}
+
+.hero-img-container{
+width:64px;
+height:64px;
 margin-bottom:10px;
+display:flex;
+align-items:center;
+justify-content:center;
+background:#0f172a;
+border-radius:6px;
 }
 
-.card p{
-font-size:22px;
-font-weight:bold;
-color:#22c55e;
+.hero-img{
+width:64px;
+height:64px;
+}
+
+.no-image{
+font-size:14px;
+color:#94a3b8;
 }
 
 </style>
+
+<script>
+
+function openTab(tab){
+
+document.querySelectorAll(".tab").forEach(t => t.style.display="none")
+
+document.getElementById(tab).style.display="block"
+
+}
+
+</script>
 
 </head>
 
@@ -72,10 +120,18 @@ color:#22c55e;
 
 <h1>Clicker Heroes Save Dashboard</h1>
 
-<form method="POST" enctype="multipart/form-data">
-<input type="file" name="savefile" required>
-<button type="submit">Importar Save</button>
-</form>
+<div class="tabs">
+
+<div class="tab-button" onclick="openTab('dashboard')">Dashboard</div>
+<div class="tab-button" onclick="openTab('heroes')">Heróis</div>
+<div class="tab-button" onclick="openTab('ancients')">Ancients</div>
+<div class="tab-button" onclick="openTab('outsiders')">Outsiders</div>
+
+</div>
+
+<!-- DASHBOARD -->
+
+<div id="dashboard" class="tab active">
 
 {% if stats %}
 
@@ -108,7 +164,117 @@ color:#22c55e;
 
 </div>
 
+<h2>Progressão do Jogo</h2>
+
+<img src="/static/graphs/stats.png" width="800">
+
 {% endif %}
+
+</div>
+
+<div id="heroes" class="tab">
+
+<h2>Heróis</h2>
+
+<div class="heroes-grid">
+
+{% for hero in heroes %}
+
+<div class="hero-card">
+
+<div class="hero-img-container">
+
+<img src="/static/heroes/{{ hero.id }}.png"
+     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+     class="hero-img">
+
+<div class="no-image" style="display:none;">N/A</div>
+
+</div>
+
+<h3>Hero ID {{ hero.id }}</h3>
+
+<table>
+
+<tr>
+<th>ID</th>
+<th>Level</th>
+</tr>
+
+{% for key, value in hero.items() %}
+
+<tr>
+<td>{{ key }}</td>
+<td>{{ value }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+{% endfor %}
+
+</div>
+
+</div>
+
+<!-- ANCIENTS -->
+
+<div id="ancients" class="tab">
+
+<h2>Ancients</h2>
+
+<table>
+
+<tr>
+<th>ID</th>
+<th>Level</th>
+</tr>
+
+{% for a in ancients %}
+
+<tr>
+<td>{{ a.id }}</td>
+<td>{{ a.level }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+<!-- OUTSIDERS -->
+
+<div id="outsiders" class="tab">
+
+<h2>Outsiders</h2>
+
+<table>
+
+<tr>
+<th>ID</th>
+<th>Level</th>
+</tr>
+
+{% for o in outsiders %}
+
+<tr>
+<td>{{ o.id }}</td>
+<td>{{ o.level }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+<script>
+openTab("dashboard")
+</script>
 
 </div>
 
