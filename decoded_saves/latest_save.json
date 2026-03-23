@@ -39,7 +39,7 @@
     "shouldAutoSetHeroDpsDisplay": false,
     "hasSeenNewShopItems": true,
     "isRazerChromaEnabled": false,
-    "clanPlayerNeedsUpdating": true,
+    "clanPlayerNeedsUpdating": false,
     "hasSeenCH2PreorderPrompt": false,
     "hasSeenSecondEmailPrompt": true,
     "showEnteringZoneText": true,
@@ -84,13 +84,13 @@
     "skillGoldBonus": 1.0,
     "skillWildGold": 1.0,
     "skillClickMultiplier": 2.0,
-    "highestFinishedZone": 63136,
-    "currentZoneHeight": 63137,
-    "lastPrimalLevelChecked": 63137,
-    "highestFinishedZonePersist": 63136,
+    "highestFinishedZone": 94650,
+    "currentZoneHeight": 94651,
+    "lastPrimalLevelChecked": 94651,
+    "highestFinishedZonePersist": 94650,
     "rarestMercenaryEver": 4,
     "pretranscendentHighestFinishedZone": 353,
-    "transcendentHighestFinishedZone": 63136,
+    "transcendentHighestFinishedZone": 94650,
     "numberOfTranscensions": 4,
     "privacyPolicyStatus": 0,
     "totalInAppPurchases": 0,
@@ -107,14 +107,14 @@
     "lastSkillUsed": 1,
     "secondToLastSkillUsed": 2,
     "darkRitualClicks": 1,
-    "epicHeroReceivedUpTo": 63080,
+    "epicHeroReceivedUpTo": 67040,
     "latestBuildLoaded": 116,
     "totalMoneySpent": 0,
     "tutorialArrow": 2,
     "highestHistoricAncients": 26,
     "lifetimeDarkRitualClicks": 66,
     "totalRelicsReceived": 126,
-    "numRaidsToday": 1,
+    "numRaidsToday": 0,
     "totalMercenariesBuried": 14,
     "totalMercenariesRevived": 0,
     "goldQuestsCompleted": 85,
@@ -156,11 +156,11 @@
     "timelapses": 0,
     "relicsReceivedThisTranscension": 0,
     "lastPurchaseTime": 0,
-    "epicHeroSeed": 1993921463,
+    "epicHeroSeed": 125330457,
     "startTimestamp": 1773819200973,
     "transcensionTimestamp": 1773819200973,
     "lastAdBonusTimestamp": 0,
-    "prevLoginTimestamp": 1774178528316,
+    "prevLoginTimestamp": 1774301934377,
     "creationTimestamp": 1763745410907,
     "lastGuildRankUpdatedTime": 1774178363852,
     "lastRaidTimestamp": 1774178179940,
@@ -168,15 +168,15 @@
     "spikedNogEndTime": 1767294203072,
     "lastRaidAttemptTimestamp": 1774178403381,
     "lastPromoTimestamp": 0,
-    "unixTimestamp": 1774178528250,
+    "unixTimestamp": 1774301934278,
     "adRetargetTime": 0,
-    "sessionCount": 50,
+    "sessionCount": 51,
     "numTimesOfferwallOpened": 0,
     "numAdsWatched": 0,
     "numTimesAutoclickerPlaced": 25,
-    "numTimesProgressModeToggled": 306,
-    "lastUniqueDayPlayed": 1774135815362,
-    "numUniqueDaysPlayed": 38,
+    "numTimesProgressModeToggled": 307,
+    "lastUniqueDayPlayed": 1774301798065,
+    "numUniqueDaysPlayed": 39,
     "iapAutoClickers": 0,
     "lastMiniGameStartTime": 1767362581446,
     "totalUpgrades": 2626,
@@ -188,26 +188,26 @@
     "numAscensionsThisTranscension": 1.0,
     "numWorldResets": 18.0,
     "freeRespecs": 0.0,
-    "activityCount": 144914.0,
+    "activityCount": 145803.0,
     "rubies": 319.0,
     "historicRubies": 3219.0,
     "pendingRaidRubies": 0.0,
     "purchasedGilds": 0.0,
     "immortalSouls": 0.0,
     "pendingImmortalSouls": 0.0,
-    "treasureChestsKilled": 10488.0,
-    "totalBossKills": 6344.0,
-    "totalKills": 2347022.0,
-    "totalPrimalsKilled": 3047.0,
-    "totalCrits": 188720.0,
-    "totalClicks": 1849766.0,
+    "treasureChestsKilled": 24540.0,
+    "totalBossKills": 7128.0,
+    "totalKills": 2652080.0,
+    "totalPrimalsKilled": 3371.0,
+    "totalCrits": 200157.0,
+    "totalClicks": 1978553.0,
     "ancientSouls": 0.0,
     "ancientSoulsTotal": 72.0,
     "mostClicksPerSecond": 36.0,
     "mostCritsPerSecond": 32.0,
     "lastRaidRewardCheckTimestamp": 0.0,
     "lastBonusRewardCheckTimestamp": 0.0,
-    "totalPlayTime": 1095698.7991040926,
+    "totalPlayTime": 1108702.0381262063,
     "uniqueId": "176374546552500386714036756528",
     "passwordHash": "a06oHJq2g4eWIBs4",
     "readPatchNumber": "1.0e12-5697",
@@ -216,19 +216,19 @@
     "subscribedEmail": "",
     "platform": "web",
     "gold": "3.82625872548075e9999999",
-    "totalGoldThisGame": "6.63681657390467e3855",
-    "heroSouls": "1.03162508938468e139",
-    "primalSouls": "1.18119562040005e139",
+    "totalGoldThisGame": "6.16163932764042e5771",
+    "heroSouls": "2.00827556979903e138",
+    "primalSouls": "3.36698074930883e206",
     "goldSacrificedInWorldResets": "0",
     "dpsSacrificedInWorldResets": "0",
     "highestGold": "3.82625872548075e9999999",
-    "maxDps": "1.34391521715704e674201",
+    "maxDps": "9.17856103729565e674268",
     "heroSoulsSacrificed": "3.89563355944286e14",
     "soulsSpent": "0",
     "totalHeroSoulsFromAscensions": "0",
-    "totalGold": "6.63681657390467e3855",
-    "totalHeroSouls": "1.03162508938468e139",
-    "titanDamage": "1.18119562040005e139",
+    "totalGold": "6.16163932764042e5771",
+    "totalHeroSouls": "2.00827556979903e138",
+    "titanDamage": "3.36698074930883e206",
     "outsiderEntrySizes": {},
     "skillCooldowns": {
         "1": 1773919784176,
@@ -663,7 +663,7 @@
             },
             "2": {
                 "level": 10000,
-                "epicLevel": 124,
+                "epicLevel": 134,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -672,7 +672,7 @@
             },
             "3": {
                 "level": 10000,
-                "epicLevel": 121,
+                "epicLevel": 135,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -681,7 +681,7 @@
             },
             "4": {
                 "level": 10000,
-                "epicLevel": 119,
+                "epicLevel": 130,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -690,7 +690,7 @@
             },
             "5": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "4.96805789536238e240",
                 "upgradeDamageMultiplier": "8",
@@ -699,7 +699,7 @@
             },
             "6": {
                 "level": 10000,
-                "epicLevel": 122,
+                "epicLevel": 128,
                 "locked": false,
                 "damageMultiplier": "3.10503680560872e246",
                 "upgradeDamageMultiplier": "5.000001e6",
@@ -708,7 +708,7 @@
             },
             "7": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -717,7 +717,7 @@
             },
             "8": {
                 "level": 10000,
-                "epicLevel": 113,
+                "epicLevel": 120,
                 "locked": false,
                 "damageMultiplier": "4.96805789536238e240",
                 "upgradeDamageMultiplier": "8",
@@ -726,7 +726,7 @@
             },
             "9": {
                 "level": 10000,
-                "epicLevel": 123,
+                "epicLevel": 131,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -735,7 +735,7 @@
             },
             "10": {
                 "level": 10000,
-                "epicLevel": 124,
+                "epicLevel": 134,
                 "locked": false,
                 "damageMultiplier": "3.143849136909e240",
                 "upgradeDamageMultiplier": "5.0625",
@@ -744,7 +744,7 @@
             },
             "11": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 127,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -753,7 +753,7 @@
             },
             "12": {
                 "level": 10000,
-                "epicLevel": 121,
+                "epicLevel": 131,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -762,7 +762,7 @@
             },
             "13": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 129,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -771,7 +771,7 @@
             },
             "14": {
                 "level": 10000,
-                "epicLevel": 121,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "6.21007236920297e240",
                 "upgradeDamageMultiplier": "10",
@@ -780,7 +780,7 @@
             },
             "15": {
                 "level": 10000,
-                "epicLevel": 123,
+                "epicLevel": 128,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -789,7 +789,7 @@
             },
             "16": {
                 "level": 10000,
-                "epicLevel": 114,
+                "epicLevel": 122,
                 "locked": false,
                 "damageMultiplier": "6.21007243130369e247",
                 "upgradeDamageMultiplier": "1.00000001e8",
@@ -798,7 +798,7 @@
             },
             "17": {
                 "level": 10000,
-                "epicLevel": 115,
+                "epicLevel": 123,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -807,7 +807,7 @@
             },
             "18": {
                 "level": 10000,
-                "epicLevel": 126,
+                "epicLevel": 138,
                 "locked": false,
                 "damageMultiplier": "7.07366055804526e240",
                 "upgradeDamageMultiplier": "11.390625",
@@ -816,7 +816,7 @@
             },
             "19": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 130,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e241",
                 "upgradeDamageMultiplier": "20",
@@ -825,7 +825,7 @@
             },
             "20": {
                 "level": 10000,
-                "epicLevel": 118,
+                "epicLevel": 124,
                 "locked": false,
                 "damageMultiplier": "1.24201447384059e240",
                 "upgradeDamageMultiplier": "2",
@@ -834,7 +834,7 @@
             },
             "21": {
                 "level": 10000,
-                "epicLevel": 123,
+                "epicLevel": 130,
                 "locked": false,
                 "damageMultiplier": "4.96805789536238e240",
                 "upgradeDamageMultiplier": "8",
@@ -843,7 +843,7 @@
             },
             "22": {
                 "level": 10000,
-                "epicLevel": 117,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "9.93611579072475e240",
                 "upgradeDamageMultiplier": "16",
@@ -852,7 +852,7 @@
             },
             "23": {
                 "level": 10000,
-                "epicLevel": 111,
+                "epicLevel": 119,
                 "locked": false,
                 "damageMultiplier": "9.93611579072475e240",
                 "upgradeDamageMultiplier": "16",
@@ -861,7 +861,7 @@
             },
             "24": {
                 "level": 10000,
-                "epicLevel": 116,
+                "epicLevel": 120,
                 "locked": false,
                 "damageMultiplier": "4.96805789536238e240",
                 "upgradeDamageMultiplier": "8",
@@ -870,7 +870,7 @@
             },
             "25": {
                 "level": 10000,
-                "epicLevel": 122,
+                "epicLevel": 127,
                 "locked": false,
                 "damageMultiplier": "2.48402894768119e240",
                 "upgradeDamageMultiplier": "4",
@@ -879,7 +879,7 @@
             },
             "26": {
                 "level": 10000,
-                "epicLevel": 114,
+                "epicLevel": 119,
                 "locked": false,
                 "damageMultiplier": "2.48402894768119e240",
                 "upgradeDamageMultiplier": "4",
@@ -888,7 +888,7 @@
             },
             "27": {
                 "level": 10000,
-                "epicLevel": 119,
+                "epicLevel": 129,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -897,7 +897,7 @@
             },
             "28": {
                 "level": 10000,
-                "epicLevel": 113,
+                "epicLevel": 122,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -906,7 +906,7 @@
             },
             "29": {
                 "level": 10000,
-                "epicLevel": 112,
+                "epicLevel": 116,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -915,7 +915,7 @@
             },
             "30": {
                 "level": 10000,
-                "epicLevel": 118,
+                "epicLevel": 123,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -924,7 +924,7 @@
             },
             "31": {
                 "level": 10000,
-                "epicLevel": 118,
+                "epicLevel": 124,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -933,7 +933,7 @@
             },
             "32": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 128,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -942,7 +942,7 @@
             },
             "33": {
                 "level": 20000,
-                "epicLevel": 119,
+                "epicLevel": 127,
                 "locked": false,
                 "damageMultiplier": "6.17039981291811e482",
                 "upgradeDamageMultiplier": "20",
@@ -951,7 +951,7 @@
             },
             "34": {
                 "level": 10000,
-                "epicLevel": 119,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -960,7 +960,7 @@
             },
             "35": {
                 "level": 10000,
-                "epicLevel": 118,
+                "epicLevel": 122,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -969,7 +969,7 @@
             },
             "36": {
                 "level": 10000,
-                "epicLevel": 111,
+                "epicLevel": 116,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -978,7 +978,7 @@
             },
             "37": {
                 "level": 10000,
-                "epicLevel": 111,
+                "epicLevel": 113,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -987,7 +987,7 @@
             },
             "38": {
                 "level": 10000,
-                "epicLevel": 117,
+                "epicLevel": 128,
                 "locked": false,
                 "damageMultiplier": "6.4776102579267e241",
                 "upgradeDamageMultiplier": "14",
@@ -996,7 +996,7 @@
             },
             "39": {
                 "level": 20000,
-                "epicLevel": 122,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "4.31927986904268e482",
                 "upgradeDamageMultiplier": "14",
@@ -1005,7 +1005,7 @@
             },
             "40": {
                 "level": 10000,
-                "epicLevel": 125,
+                "epicLevel": 131,
                 "locked": false,
                 "damageMultiplier": "4.85820769344502e241",
                 "upgradeDamageMultiplier": "10.5",
@@ -1014,7 +1014,7 @@
             },
             "41": {
                 "level": 10000,
-                "epicLevel": 120,
+                "epicLevel": 124,
                 "locked": false,
                 "damageMultiplier": "6.4776102579267e241",
                 "upgradeDamageMultiplier": "14",
@@ -1023,7 +1023,7 @@
             },
             "42": {
                 "level": 10000,
-                "epicLevel": 117,
+                "epicLevel": 124,
                 "locked": false,
                 "damageMultiplier": "9.25372893989528e241",
                 "upgradeDamageMultiplier": "20",
@@ -1032,7 +1032,7 @@
             },
             "43": {
                 "level": 10000,
-                "epicLevel": 117,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "6.94029670492146e241",
                 "upgradeDamageMultiplier": "15",
@@ -1041,7 +1041,7 @@
             },
             "44": {
                 "level": 10000,
-                "epicLevel": 118,
+                "epicLevel": 126,
                 "locked": false,
                 "damageMultiplier": "5.0895509169424e241",
                 "upgradeDamageMultiplier": "11",
@@ -1050,7 +1050,7 @@
             },
             "45": {
                 "level": 660000,
-                "epicLevel": 124,
+                "epicLevel": 130,
                 "locked": false,
                 "damageMultiplier": "8.81496533496882e15895",
                 "upgradeDamageMultiplier": "52.5",
@@ -1059,7 +1059,7 @@
             },
             "46": {
                 "level": 430000,
-                "epicLevel": 117,
+                "epicLevel": 123,
                 "locked": false,
                 "damageMultiplier": "4.81669713437928e14895",
                 "upgradeDamageMultiplier": "1e3665",
@@ -1068,7 +1068,7 @@
             },
             "47": {
                 "level": 720000,
-                "epicLevel": 109,
+                "epicLevel": 120,
                 "locked": false,
                 "damageMultiplier": "8.86970413650953e29599",
                 "upgradeDamageMultiplier": "1e10792",
@@ -1077,7 +1077,7 @@
             },
             "48": {
                 "level": 1130100,
-                "epicLevel": 122,
+                "epicLevel": 129,
                 "locked": false,
                 "damageMultiplier": "1.76191561373416e38615",
                 "upgradeDamageMultiplier": "1e9092",
@@ -1086,7 +1086,7 @@
             },
             "49": {
                 "level": 650100,
-                "epicLevel": 120,
+                "epicLevel": 127,
                 "locked": false,
                 "damageMultiplier": "3.67892231794234e27971",
                 "upgradeDamageMultiplier": "1e10990",
@@ -1095,7 +1095,7 @@
             },
             "50": {
                 "level": 930100,
-                "epicLevel": 120,
+                "epicLevel": 129,
                 "locked": false,
                 "damageMultiplier": "3.51459188114229e39287",
                 "upgradeDamageMultiplier": "1e14990",
@@ -1104,7 +1104,7 @@
             },
             "51": {
                 "level": 3050100,
-                "epicLevel": 119,
+                "epicLevel": 137,
                 "locked": false,
                 "damageMultiplier": "1e394981",
                 "upgradeDamageMultiplier": "1e28990",
@@ -1113,7 +1113,7 @@
             },
             "52": {
                 "level": 3190101,
-                "epicLevel": 120,
+                "epicLevel": 124,
                 "locked": false,
                 "damageMultiplier": "1e411781",
                 "upgradeDamageMultiplier": "1e28990",
@@ -1122,7 +1122,7 @@
             },
             "53": {
                 "level": 3820101,
-                "epicLevel": 126,
+                "epicLevel": 135,
                 "locked": false,
                 "damageMultiplier": "1e487381",
                 "upgradeDamageMultiplier": "1e28990",
@@ -1131,7 +1131,7 @@
             },
             "54": {
                 "level": 3711201,
-                "epicLevel": 121,
+                "epicLevel": 127,
                 "locked": false,
                 "damageMultiplier": "1e474313",
                 "upgradeDamageMultiplier": "1e28990",
@@ -1175,208 +1175,208 @@
                 "uid": 9,
                 "locked": true,
                 "purchaseTime": 1773919612125,
-                "level": "1",
-                "spentHeroSouls": "1"
+                "level": "10",
+                "spentHeroSouls": "55"
             },
             "4": {
                 "id": 4,
                 "uid": 4,
                 "locked": true,
                 "purchaseTime": 1773919618609,
-                "level": "1",
-                "spentHeroSouls": "2"
+                "level": "21",
+                "spentHeroSouls": "210"
             },
             "5": {
                 "id": 5,
                 "uid": 5,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "4"
+                "level": "5",
+                "spentHeroSouls": "18"
             },
             "8": {
                 "id": 8,
                 "uid": 8,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "8"
+                "level": "11",
+                "spentHeroSouls": "67"
             },
             "10": {
                 "id": 10,
                 "uid": 10,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "16"
+                "level": "7",
+                "spentHeroSouls": "43"
             },
             "11": {
                 "id": 11,
                 "uid": 11,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "35"
+                "level": "406",
+                "spentHeroSouls": "2.98301505916603e122"
             },
             "12": {
                 "id": 12,
                 "uid": 12,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "70"
+                "level": "411",
+                "spentHeroSouls": "9.5456481893313e123"
             },
             "13": {
                 "id": 13,
                 "uid": 13,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "125"
+                "level": "412",
+                "spentHeroSouls": "1.90912963786626e124"
             },
             "14": {
                 "id": 14,
                 "uid": 14,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "250"
+                "level": "405",
+                "spentHeroSouls": "1.49150752958302e122"
             },
             "15": {
                 "id": 15,
                 "uid": 15,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "500"
+                "level": "17",
+                "spentHeroSouls": "645"
             },
             "16": {
                 "id": 16,
                 "uid": 16,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "800"
+                "level": "9",
+                "spentHeroSouls": "808"
             },
             "17": {
                 "id": 17,
                 "uid": 17,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "1200"
+                "level": "407",
+                "spentHeroSouls": "5.96603011833206e122"
             },
             "18": {
                 "id": 18,
                 "uid": 18,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "1700"
+                "level": "409",
+                "spentHeroSouls": "2.38641204733282e123"
             },
             "19": {
                 "id": 19,
                 "uid": 19,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "2200"
+                "level": "71",
+                "spentHeroSouls": "4509"
             },
             "20": {
                 "id": 20,
                 "uid": 20,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "2750"
+                "level": "2",
+                "spentHeroSouls": "2754"
             },
             "21": {
                 "id": 21,
                 "uid": 21,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "330",
-                "spentHeroSouls": "3.94798755823337e99"
+                "level": "460",
+                "spentHeroSouls": "5.37372220356029e138"
             },
             "22": {
                 "id": 22,
                 "uid": 22,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "4100"
+                "level": "408",
+                "spentHeroSouls": "1.19320602366641e123"
             },
             "23": {
                 "id": 23,
                 "uid": 23,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "5000"
+                "level": "61",
+                "spentHeroSouls": "4.16204663163073e18"
             },
             "24": {
                 "id": 24,
                 "uid": 24,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "6000"
+                "level": "410",
+                "spentHeroSouls": "4.77282409466565e123"
             },
             "25": {
                 "id": 25,
                 "uid": 25,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "7500"
+                "level": "3",
+                "spentHeroSouls": "7512"
             },
             "26": {
                 "id": 26,
                 "uid": 26,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "10000"
+                "level": "31",
+                "spentHeroSouls": "3.876217983e9"
             },
             "27": {
                 "id": 27,
                 "uid": 27,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "12500"
+                "level": "403",
+                "spentHeroSouls": "3.72876882395754e121"
             },
             "28": {
                 "id": 28,
                 "uid": 28,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "16000"
+                "level": "2.55e69",
+                "spentHeroSouls": "2.934253125e138"
             },
             "29": {
                 "id": 29,
                 "uid": 29,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "25000"
+                "level": "41",
+                "spentHeroSouls": "29005"
             },
             "31": {
                 "id": 31,
                 "uid": 31,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "35000"
+                "level": "6",
+                "spentHeroSouls": "35114"
             },
             "32": {
                 "id": 32,
                 "uid": 32,
                 "locked": true,
                 "purchaseTime": 1774178471775,
-                "level": "1",
-                "spentHeroSouls": "50000"
+                "level": "8",
+                "spentHeroSouls": "50078"
             }
         }
     },
@@ -1704,7 +1704,7 @@
         "seasonalSalesEnabled": true
     },
     "offers": {
-        "lastOfferTime": 1774178377985,
+        "lastOfferTime": 1774301809361,
         "lastOfferEndTime": 0,
         "offerHistory": []
     },
@@ -1946,8 +1946,8 @@
         "numUses": 0
     },
     "primalNumberGenerator": {
-        "seed": 1624286581,
-        "numUses": 17062
+        "seed": 1136539775,
+        "numUses": 23365
     },
     "epicRoller": {
         "seed": 2145193023,
