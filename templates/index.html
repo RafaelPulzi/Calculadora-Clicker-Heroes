@@ -7,7 +7,7 @@
 <style>
 
 body{
-font-family: Arial;
+font-family:Arial;
 background:#0f172a;
 color:white;
 padding:40px;
@@ -17,6 +17,12 @@ padding:40px;
 max-width:1100px;
 margin:auto;
 }
+
+h1{
+margin-bottom:30px;
+}
+
+/* TABS */
 
 .tabs{
 display:flex;
@@ -35,14 +41,17 @@ border-radius:6px;
 display:none;
 }
 
-.active{
+.tab.active{
 display:block;
 }
 
+/* DASHBOARD */
+
 .dashboard{
 display:grid;
-grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
 gap:20px;
+margin-bottom:30px;
 }
 
 .card{
@@ -51,6 +60,8 @@ padding:25px;
 border-radius:10px;
 text-align:center;
 }
+
+/* TABLES */
 
 table{
 width:100%;
@@ -61,6 +72,7 @@ margin-top:20px;
 td,th{
 border:1px solid #334155;
 padding:8px;
+text-align:center;
 }
 
 /* HERO GRID */
@@ -98,15 +110,49 @@ font-size:14px;
 color:#94a3b8;
 }
 
+/* FORMS */
+
+.editor{
+margin-top:40px;
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+}
+
+.editor input{
+margin:5px;
+padding:5px;
+}
+
+button{
+margin-top:10px;
+padding:10px 20px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+}
+
+.save-btn{
+background:#2563eb;
+color:white;
+}
+
+.export-btn{
+background:#22c55e;
+color:black;
+}
+
 </style>
 
 <script>
 
 function openTab(tab){
 
-document.querySelectorAll(".tab").forEach(t => t.style.display="none")
+document.querySelectorAll(".tab").forEach(t=>{
+t.classList.remove("active")
+})
 
-document.getElementById(tab).style.display="block"
+document.getElementById(tab).classList.add("active")
 
 }
 
@@ -119,6 +165,8 @@ document.getElementById(tab).style.display="block"
 <div class="container">
 
 <h1>Clicker Heroes Save Dashboard</h1>
+
+<!-- TABS -->
 
 <div class="tabs">
 
@@ -172,6 +220,8 @@ document.getElementById(tab).style.display="block"
 
 </div>
 
+<!-- HEROES -->
+
 <div id="heroes" class="tab">
 
 <h2>Heróis</h2>
@@ -185,8 +235,8 @@ document.getElementById(tab).style.display="block"
 <div class="hero-img-container">
 
 <img src="/static/heroes/{{ hero.id }}.png"
-     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
-     class="hero-img">
+onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+class="hero-img">
 
 <div class="no-image" style="display:none;">N/A</div>
 
@@ -196,12 +246,7 @@ document.getElementById(tab).style.display="block"
 
 <table>
 
-<tr>
-<th>ID</th>
-<th>Level</th>
-</tr>
-
-{% for key, value in hero.items() %}
+{% for key,value in hero.items() %}
 
 <tr>
 <td>{{ key }}</td>
@@ -229,6 +274,7 @@ document.getElementById(tab).style.display="block"
 <table>
 
 <tr>
+<th>Imagem</th>
 <th>ID</th>
 <th>Level</th>
 </tr>
@@ -236,8 +282,20 @@ document.getElementById(tab).style.display="block"
 {% for a in ancients %}
 
 <tr>
+
+<td>
+
+<img src="{{ url_for('static', filename='ancients/Ancient%04d.png' % (a.id|int)) }}"
+width="48"
+onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+
+<span style="display:none;">N/A</span>
+
+</td>
+
 <td>{{ a.id }}</td>
 <td>{{ a.level }}</td>
+
 </tr>
 
 {% endfor %}
@@ -255,6 +313,7 @@ document.getElementById(tab).style.display="block"
 <table>
 
 <tr>
+<th>Imagem</th>
 <th>ID</th>
 <th>Level</th>
 </tr>
@@ -262,8 +321,20 @@ document.getElementById(tab).style.display="block"
 {% for o in outsiders %}
 
 <tr>
+
+<td>
+
+<img src="/static/outsiders/Outsider{{ '%04d'|format(o.id|int) }}.png"
+width="48"
+onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';">
+
+<span style="display:none;">N/A</span>
+
+</td>
+
 <td>{{ o.id }}</td>
 <td>{{ o.level }}</td>
+
 </tr>
 
 {% endfor %}
@@ -272,9 +343,47 @@ document.getElementById(tab).style.display="block"
 
 </div>
 
-<script>
-openTab("dashboard")
-</script>
+<!-- EDITOR -->
+
+<div class="editor">
+
+<h2>Editar Save</h2>
+
+<form action="/update_stats" method="post">
+
+Hero Souls
+<input type="text" name="heroSouls" value="{{ stats.heroSouls }}">
+
+Ancient Souls
+<input type="text" name="ancientSouls" value="{{ stats.ancientSouls }}">
+
+Zona
+<input type="text" name="zone" value="{{ stats.zone }}">
+
+<h3>Gold</h3>
+
+<form action="/update_gold" method="post">
+    <input type="text" name="gold" value="{{ stats.gold }}">
+    <button type="submit">Atualizar Gold</button>
+</form>
+
+<br>
+
+<button class="save-btn" type="submit">
+Salvar Alterações
+</button>
+
+</form>
+
+<form action="/export_save" method="post">
+
+<button class="export-btn" type="submit">
+Exportar Save para o Jogo
+</button>
+
+</form>
+
+</div>
 
 </div>
 

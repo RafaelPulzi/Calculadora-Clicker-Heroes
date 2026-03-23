@@ -1,20 +1,25 @@
-from flask import Flask, render_template
+from flask import Flask, render_template, request, redirect
 from decoder import decode_save
 import os
+import base64
+import zlib
 import shutil
 import json
 import pandas as pd
 import matplotlib.pyplot as plt
+import hashlib
 
 app = Flask(__name__)
 
 GAME_SAVE_FOLDER = r"C:\Users\Rafael\AppData\LocalLow\Playsaurus\Clicker Heroes\export"
 LOCAL_SAVE_FOLDER = "game_saves"
 DECODED_FOLDER = "decoded_saves"
+EXPORTED_FOLDER = "exported_saves"
 
 os.makedirs(LOCAL_SAVE_FOLDER, exist_ok=True)
 os.makedirs("static/graphs", exist_ok=True)
 os.makedirs(DECODED_FOLDER, exist_ok=True)
+os.makedirs(EXPORTED_FOLDER, exist_ok=True)
 
 
 # ---------------- IMPORT SAVES ----------------
@@ -36,7 +41,10 @@ def import_saves():
 
 def get_latest_save():
 
-    files = [f for f in os.listdir(LOCAL_SAVE_FOLDER) if f.endswith(".txt")]
+    files = [
+        f for f in os.listdir(LOCAL_SAVE_FOLDER)
+        if f.endswith(".txt") and "edited" not in f
+    ]
 
     if not files:
         return None
@@ -50,7 +58,14 @@ def get_latest_save():
 
 def generate_json(save_path):
 
-    data = decode_save(save_path)
+    try:
+
+        data = decode_save(save_path)
+
+    except Exception as e:
+
+        print("Erro ao decodificar save:", e)
+        return None
 
     json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
 
@@ -178,8 +193,28 @@ def generate_graphs(data):
     plt.savefig("static/graphs/stats.png")
     plt.close()
 
+# ---------------- ENCODE SAVE ----------------
+
+def encode_save(data):
+    # 1. JSON compacto
+    json_string = json.dumps(data, separators=(",", ":"))
+    
+    # 2. RAW DEFLATE
+    compressor = zlib.compressobj(level=9, method=zlib.DEFLATED, wbits=-15)
+    compressed = compressor.compress(json_string.encode("utf-8"))
+    compressed += compressor.flush()
+    
+    # 3. Base64
+    encoded = base64.b64encode(compressed).decode("utf-8")
+    
+    # 4. Adiciona a "Magic String" do Unity no começo
+    unity_magic_prefix = "7e8bb5a89f2842ac4af01b3b7e228592"
+    
+    return unity_magic_prefix + encoded
 
 # ---------------- ROUTE ----------------
+
+
 
 @app.route("/")
 def index():
@@ -209,5 +244,142 @@ def index():
     )
 
 
+@app.route("/export_save", methods=["POST"])
+def export_save():
+
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    encoded_save = encode_save(data)
+
+    os.makedirs("exported_saves", exist_ok=True)
+
+    save_path = os.path.join("exported_saves", "edited_save.txt")
+
+    with open(save_path, "w", encoding="utf-8") as f:
+        f.write(encoded_save)
+
+    print("Save válido gerado em:", save_path)
+
+    return redirect("/")
+
+
+
+@app.route("/update_stats", methods=["POST"])
+def update_stats():
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    if not os.path.exists(json_path):
+        return "Erro: JSON não encontrado", 404
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    # Função auxiliar para converter input em número (int ou float/científico)
+    def clean_number(value):
+        try:
+            # Tenta converter para float (aceita 1000, 1e100, 1.5e25)
+            val = float(value)
+            # Se for um número inteiro (sem decimais), salva como int para economizar espaço
+            if val.is_integer():
+                return int(val)
+            return val
+        except ValueError:
+            return 0
+
+    # Atualizando os dados com a tipagem correta
+    data["heroSouls"] = clean_number(request.form["heroSouls"])
+    data["ancientSoulsTotal"] = clean_number(request.form["ancientSouls"])
+    data["highestFinishedZonePersist"] = clean_number(request.form["zone"])
+
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+    return redirect("/")
+
+
+
+
+@app.route("/update_hero", methods=["POST"])
+def update_hero():
+
+    hero_id = request.form["hero_id"]
+    level = request.form["level"]
+
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    data["heroCollection"]["heroes"][hero_id]["level"] = level
+
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+    return redirect("/")
+
+
+
+
+@app.route("/update_ancient", methods=["POST"])
+def update_ancient():
+
+    ancient_id = request.form["ancient_id"]
+    level = int(request.form["level"])
+
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    data["ancients"]["ancients"][ancient_id]["level"] = level
+
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+    return redirect("/")
+
+
+
+@app.route("/update_outsider", methods=["POST"])
+def update_outsider():
+
+    outsider_id = request.form["outsider_id"]
+    level = int(request.form["level"])
+
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    data["outsiders"]["outsiders"][outsider_id]["level"] = level
+
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+    return redirect("/")
+
+@app.route("/update_gold", methods=["POST"])
+def update_gold():
+
+    json_path = os.path.join(DECODED_FOLDER, "latest_save.json")
+
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    gold_value = request.form["gold"]
+
+    # 🔥 aceita números gigantes
+    data["gold"] = gold_value
+
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4)
+
+    return redirect("/")
+
 if __name__ == "__main__":
     app.run(debug=True)
+
+
