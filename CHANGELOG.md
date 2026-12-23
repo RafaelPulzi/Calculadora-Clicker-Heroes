@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.1 — 2026-12-23
+
+### Corrigido
+- Editar o nível de um outsider ou de um ancient agora reescreve também o
+  custo gravado no save (`spentAncientSouls` / `spentHeroSouls`) e o saldo de
+  almas (`ancientSouls` / `heroSouls`). Antes só o nível era gravado, e o save
+  resultante ficava inconsistente: o jogo recusava a importação ou recalculava
+  por cima dos níveis.
+- `/edit/<kind>` e `/edit/bulk` passaram a devolver um objeto `budget` com o
+  total gasto, o saldo e um sinalizador `over_budget`.
+
+### Documentação
+- README com passo a passo e capturas de tela de cada etapa, feitas sobre um
+  save real do jogo.
+
 ## 1.0.0 — 2026-12-22
 
 Primeira versão completa.

@@ -1,3 +1,5 @@
+import pytest
+
 from app.services.codec import decode_save_string
 
 
@@ -70,3 +72,43 @@ def test_import_rejects_garbage(client):
 def test_history_grows_after_edit(client):
     client.post("/edit/stats", json={"zone": "123"})
     assert len(client.get("/api/history").get_json()) >= 1
+
+
+def test_outsider_edit_resyncs_ancient_soul_budget(client):
+    """Mudar o nível de um outsider precisa reescrever o custo e o saldo.
+
+    O jogo mantém ancientSouls + Σ spentAncientSouls = ancientSoulsTotal;
+    gravar só o nível deixava o save inconsistente.
+    """
+    res = client.post("/edit/outsider", json={"id": 3, "level": 100})
+    assert res.status_code == 200
+    budget = res.get_json()["budget"]["outsider"]
+
+    save = client.get("/api/save").get_json()
+    raw = client.get("/export/clipboard").get_json()
+
+    data = decode_save_string(raw["encoded"])
+    outsiders = data["outsiders"]["outsiders"]
+
+    # Phandoryss (id 3) tem custo linear: nível 100 custa 100 AS.
+    assert outsiders["3"]["spentAncientSouls"] == 100
+    total_spent = sum(o["spentAncientSouls"] for o in outsiders.values())
+    assert total_spent == budget["spent"]
+    assert data["ancientSouls"] + total_spent == data["ancientSoulsTotal"]
+    assert save is not None
+
+
+def test_bulk_edit_resyncs_hero_soul_budget(client):
+    """O mesmo vale para ancients, que gastam Hero Souls."""
+    res = client.post("/edit/bulk", json={"changes": [
+        {"kind": "ancient", "id": 5, "level": 100},
+    ]})
+    assert res.status_code == 200
+
+    data = decode_save_string(client.get("/export/clipboard").get_json()["encoded"])
+    ancients = data["ancients"]["ancients"]
+
+    # Siyalatas (id 5) tem custo triangular: 100 → 100*101/2 = 5050 HS.
+    assert float(ancients["5"]["spentHeroSouls"]) == 5050
+    spent = sum(float(a["spentHeroSouls"]) for a in ancients.values())
+    assert float(data["heroSouls"]) + spent == pytest.approx(334490.0)

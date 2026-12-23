@@ -7,22 +7,55 @@ e devolve o save editado pronto para colar de volta no jogo.
 
 > Projeto pessoal e não oficial, sem vínculo com a Playsaurus.
 
+![Dashboard com o save carregado](docs/img/03-dashboard.jpg)
+
+---
+
+## Índice
+
+- [Duas formas de usar](#duas-formas-de-usar)
+- [Instalação](#instalação)
+- [Passo a passo](#passo-a-passo)
+  - [1. Exportar o save do jogo](#1-exportar-o-save-do-jogo)
+  - [2. Colar o save na calculadora](#2-colar-o-save-na-calculadora)
+  - [3. Ler o Dashboard](#3-ler-o-dashboard)
+  - [4. Conferir heróis, ancients e outsiders](#4-conferir-heróis-ancients-e-outsiders)
+  - [5. Pedir o plano ao Otimizador](#5-pedir-o-plano-ao-otimizador)
+  - [6. Aplicar as recomendações](#6-aplicar-as-recomendações)
+  - [7. Acompanhar nos gráficos](#7-acompanhar-nos-gráficos)
+  - [8. Validar antes de exportar](#8-validar-antes-de-exportar)
+  - [9. Copiar o save de volta para o jogo](#9-copiar-o-save-de-volta-para-o-jogo)
+- [Referência das funcionalidades](#referência-das-funcionalidades)
+- [Como o save funciona](#como-o-save-funciona)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [API](#api)
+- [Testes](#testes)
+- [Sobre as recomendações](#sobre-as-recomendações)
+- [Aviso](#aviso)
+
+---
+
 ## Duas formas de usar
 
 | | Versão web | Versão local (Flask) |
 |---|---|---|
-| Onde roda | navegador, via GitHub Pages | sua máquina |
+| Onde roda | navegador, página estática | sua máquina |
 | Instalação | nenhuma | Python 3.11+ |
 | Lê o save do jogo sozinho | não (você cola) | sim, lê a pasta de export |
 | Histórico | `localStorage` do navegador | arquivos em `save_history/` |
 | Privacidade | nada sai do seu navegador | nada sai da sua máquina |
 
+As duas têm exatamente as mesmas telas e as mesmas contas — são geradas das
+mesmas fontes em `web_src/`. As capturas deste README são da versão local,
+rodando sobre um save real exportado do jogo.
+
+## Instalação
+
 ### Versão web
 
-Acesse a página publicada, vá em **Importar / Exportar**, cole o save
-(`Options → Export Save` dentro do jogo) e pronto.
+Abra o `index.html` no navegador. Não precisa de servidor nem de instalação.
 
-### Versão local
+### Versão local (Flask)
 
 ```bash
 git clone https://github.com/RafaelPulzi/Calculadora-Clicker-Heroes.git
@@ -34,7 +67,7 @@ pip install -r requirements.txt
 python run.py
 ```
 
-A aplicação abre em <http://127.0.0.1:5000> e procura os saves em
+A aplicação abre sozinha em <http://127.0.0.1:5000> e procura os saves em
 `%USERPROFILE%\AppData\LocalLow\Playsaurus\Clicker Heroes\export`.
 Para apontar para outra pasta:
 
@@ -43,34 +76,156 @@ set CH_SAVE_FOLDER=D:\caminho\para\export      # Windows
 export CH_SAVE_FOLDER=/caminho/para/export     # Linux / macOS
 ```
 
-## O que ela faz
+---
 
-**Dashboard** — zona, ouro, Hero Souls, Ancient Souls, transcensões, níveis de
-herói e gilds, com edição rápida dos valores principais (aceita notação
-científica: `1e100`).
+## Passo a passo
 
-**Heróis / Ancients / Outsiders** — listas completas com nomes reais e edição
-de nível direto na linha.
+Ao abrir, a tela começa zerada: nenhum save carregado, todos os cartões em 0 e
+o indicador no canto inferior esquerdo em **Sem save**.
 
-**Otimizador** — a parte principal. Escolha *idle*, *híbrido* ou *active* e ele
-responde o que subir:
+![Tela inicial, sem save carregado](docs/img/01-dashboard-vazio.jpg)
 
-- **Heróis**: em quem colocar os gilds, quem contratar em seguida, quais heróis
-  estão perto do próximo upgrade e quando Amenhotep libera a Ascensão.
-- **Ancients**: níveis-alvo ancorados na regra clássica
-  `Hero Souls não gastos ≈ (nível do principal + 1)²`, com o custo em HS de
-  cada ajuste. Nunca sugere rebaixar um ancient — HS gastos não voltam.
-- **Outsiders**: distribuição das Ancient Souls respeitando o orçamento real,
-  com os custos corretos do jogo (Phandoryss custa 1 AS por nível; os demais,
-  `nível + 1`).
+### 1. Exportar o save do jogo
 
-**Gráficos** — evolução de zona, Hero Souls, Ancient Souls e níveis de herói ao
-longo dos snapshots gravados a cada alteração.
+Dentro do Clicker Heroes: **Options → Export Save**. O jogo copia uma string
+longa para a área de transferência. Guarde uma cópia dessa string em um arquivo
+de texto — é o seu backup.
 
-**Importar / Exportar** — cola o save do jogo, valida a estrutura, e devolve o
-save codificado por clipboard, arquivo ou download. Antes de exportar, a
-aplicação faz uma verificação de ida e volta (`codifica → decodifica`) e
-recusa a exportação se o resultado não bater.
+### 2. Colar o save na calculadora
+
+No menu lateral, abra **Importar / Exportar**, cole a string na caixa
+*Save exportado* e clique em **Importar save**.
+
+![Aba Importar / Exportar com a caixa de save](docs/img/02-importar.jpg)
+
+A caixa aceita o formato atual e também os saves antigos da versão Flash.
+Se a string estiver truncada ou corrompida, a importação é recusada e nada é
+alterado.
+
+### 3. Ler o Dashboard
+
+Importado o save, o indicador vira **Save carregado** e o Dashboard preenche os
+seis cartões: zona atual, ouro, Hero Souls, Ancient Souls, transcensões e
+níveis de herói.
+
+![Dashboard preenchido com os dados do save](docs/img/03-dashboard.jpg)
+
+Abaixo, a **Edição rápida** permite trocar Hero Souls, Ancient Souls, zona e
+ouro direto, inclusive em notação científica (`1e100`). Os botões
+**Ouro máximo** e **Hero Souls máximo** preenchem o teto de cada campo.
+Cada clique em **Aplicar alterações** grava um ponto no *Histórico recente*,
+que é o que alimenta os gráficos.
+
+### 4. Conferir heróis, ancients e outsiders
+
+**Heróis** lista os 54 heróis com sprite, ID, nível e gilds. O campo
+*Filtrar heróis* procura pelo nome, e o lápis de cada cartão edita o nível
+daquele herói. Heróis ainda não contratados aparecem como **Bloqueado**.
+
+![Lista de heróis](docs/img/04-herois.jpg)
+
+**Ancients** mostra os ancients invocados, com nível, HS gastos e o efeito de
+cada um. No save usado neste teste nenhum ancient tinha sido invocado ainda
+depois da transcensão, então a lista aparece vazia — é o comportamento
+esperado, não um erro.
+
+![Aba de ancients](docs/img/12-ancients.jpg)
+
+**Outsiders** traz os 9 outsiders com nível, AS gastas e efeito, e um campo de
+edição por linha. Repare nos custos: Phandoryss no nível 364 custou 364 AS
+(1 AS por nível), enquanto Ponyboy no nível 18 custou 171 AS (custo
+triangular, `n(n+1)/2`). O cabeçalho mostra quanto do total já está investido.
+
+![Aba de outsiders](docs/img/05-outsiders.jpg)
+
+### 5. Pedir o plano ao Otimizador
+
+É a parte principal. Escolha **idle**, **híbrido** ou **active** no alternador
+do topo e o painel responde o que subir, em três colunas.
+
+![Otimizador no estilo idle](docs/img/06-otimizador-idle.jpg)
+
+- **Heróis** — próxima contratação, onde colocar os gilds, quais heróis estão
+  perto do próximo upgrade e quando Amenhotep nível 150 libera a Ascensão.
+- **Ancients** — nível atual → nível alvo → custo em HS, ancorado na regra
+  clássica `Hero Souls não gastos ≈ (nível do principal + 1)²`.
+  Nunca sugere rebaixar um ancient, porque HS gastos não voltam.
+- **Outsiders** — distribuição das Ancient Souls dentro do orçamento real, com
+  a barra de *uso das AS* e uma justificativa curta do plano.
+
+O plano nunca estoura o orçamento: o que ele distribui é o total de Ancient
+Souls (ou de Hero Souls, no caso dos ancients) que você já tem, somando o que
+está no banco e o que já está investido.
+
+Trocar o estilo muda o plano inteiro. No **active**, os ancients de clique
+entram no lugar dos de idle — Fragsworth, Juggernaut, Pluto e Bhaal aparecem
+no topo, e a divisão das AS acompanha.
+
+![Otimizador no estilo active](docs/img/07-otimizador-active.jpg)
+
+### 6. Aplicar as recomendações
+
+**Aplicar recomendações** grava o plano inteiro no save de uma vez. O aviso
+confirma quantos níveis foram aplicados, as colunas passam a mostrar delta
+zero (nada mais pendente) e o save fica marcado como alterado.
+
+Junto com os níveis, a aplicação **reescreve o saldo de almas**: o custo de
+cada outsider (`spentAncientSouls`) e de cada ancient (`spentHeroSouls`) é
+recalculado pelo nível novo, e o que sobra volta para `ancientSouls` /
+`heroSouls`. O jogo guarda esse custo em dois lugares e confere a soma na
+importação — gravar só o nível produz um save que o jogo recusa ou recalcula
+por cima. No Dashboard dá para ver o efeito: o cartão de Ancient Souls passa a
+mostrar *Investidos* igual ao total quando o plano usa 100% do orçamento.
+
+![Recomendações aplicadas, deltas zerados](docs/img/08-otimizador-aplicado.jpg)
+
+**Recalcular** refaz o plano sem alterar nada — útil depois de editar algum
+valor na mão.
+
+### 7. Acompanhar nos gráficos
+
+**Gráficos** desenha a evolução de zona, Hero Souls (escala logarítmica),
+Ancient Souls e níveis de herói ao longo dos snapshots. Cada alteração aplicada
+grava um snapshot, então o gráfico vai ganhando pontos conforme você usa.
+
+![Gráficos de evolução](docs/img/09-graficos.jpg)
+
+### 8. Validar antes de exportar
+
+O botão **Validar**, no topo de qualquer tela, roda oito checagens de estrutura
+no save — incluindo a **codificação de ida e volta**, que codifica e decodifica
+o resultado e confere se bate.
+
+![Validação com as oito checagens aprovadas](docs/img/11-validacao.jpg)
+
+### 9. Copiar o save de volta para o jogo
+
+**Copiar save** abre o save já codificado e informa o tamanho da string.
+
+![Modal do save codificado](docs/img/10-copiar-save.jpg)
+
+Clique em **Copiar**, volte ao jogo e use **Options → Import Save**.
+A aba Importar / Exportar ainda oferece **Baixar arquivo do save** e
+**Baixar .txt** se preferir guardar em disco; na versão Flask o arquivo vai
+para `exported_saves/`.
+
+> **Faça backup do save original antes de importar qualquer coisa no jogo.**
+
+---
+
+## Referência das funcionalidades
+
+| Tela | Para quê |
+|---|---|
+| Dashboard | resumo do save e edição rápida dos valores principais |
+| Heróis | 54 heróis com nível, gilds, filtro por nome e edição por cartão |
+| Ancients | ancients invocados, HS gastos e efeito |
+| Outsiders | 9 outsiders, AS gastas, efeito e edição de nível |
+| Otimizador | plano de upgrade por estilo de jogo, com aplicação em lote |
+| Gráficos | evolução por snapshot: zona, HS, AS e níveis de herói |
+| Importar / Exportar | entrada do save, validação, clipboard, arquivo e download |
+
+Botões fixos no topo: **Validar**, **Copiar save** e **Exportar**.
 
 ## Como o save funciona
 
@@ -82,7 +237,7 @@ O prefixo é a string mágica do Unity `7e8bb5a89f2842ac4af01b3b7e228592`.
 Saves antigos da versão Flash (com o separador `Fe12NAfA3R6z4k0z`) também são
 aceitos na importação.
 
-## Estrutura
+## Estrutura do projeto
 
 ```
 .
@@ -95,8 +250,9 @@ aceitos na importação.
 ├── web_src/             # fontes da interface (CSS, HTML, JS)
 ├── tools/               # geradores das duas páginas
 ├── templates/index.html # gerado — versão Flask
-├── index.html           # gerado — versão web (GitHub Pages)
+├── index.html           # gerado — versão web
 ├── static/              # sprites de heróis, ancients e outsiders
+├── docs/img/            # capturas usadas neste README
 ├── tests/               # suíte em pytest
 ├── config.py
 └── run.py

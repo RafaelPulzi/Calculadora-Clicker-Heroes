@@ -4,9 +4,11 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
+from app.calculators.ancient_calc import ancient_cost
+from app.calculators.outsider_calc import outsider_cost
 from app.routes.parsing import build_view_model
 from app.services.save_manager import load_current_save, save_current
-from app.utils.numbers import clean_number
+from app.utils.numbers import clean_number, to_float
 
 logger = logging.getLogger(__name__)
 editor_bp = Blueprint("editor", __name__)
@@ -29,6 +31,84 @@ def _load():
         return None, (jsonify({"ok": False, "error": "Nenhum save carregado."}), 404)
     except Exception as exc:  # noqa: BLE001
         return None, (jsonify({"ok": False, "error": str(exc)}), 500)
+
+
+
+def _entity_id(key, entry) -> int:
+    """ID da entidade, preferindo o campo do save e caindo na chave."""
+    try:
+        return int(to_float(entry.get("id", key)))
+    except (TypeError, ValueError):
+        return int(to_float(key))
+
+
+def _hs_text(value: float) -> str:
+    """Hero Souls são gravados como texto no save (valores gigantes)."""
+    return str(int(value)) if float(value).is_integer() else repr(float(value))
+
+
+def _resync_outsiders(data: dict) -> dict:
+    """Reescreve ``spentAncientSouls`` e o saldo de Ancient Souls.
+
+    O jogo mantém a identidade ``ancientSouls + Σ spentAncientSouls =
+    ancientSoulsTotal``. Gravar só o nível quebra essa conta: na importação o
+    jogo ou devolve as AS de graça ou recalcula por cima dos níveis.
+    """
+    collection = (data.get("outsiders") or {}).get("outsiders") or {}
+    total_spent = 0
+    for key, entry in collection.items():
+        if not isinstance(entry, dict):
+            continue
+        level = int(to_float(entry.get("level", 0)))
+        cost = outsider_cost(_entity_id(key, entry), level)
+        entry["spentAncientSouls"] = cost
+        total_spent += cost
+
+    earned = to_float(data.get("ancientSoulsTotal"), 0.0)
+    if earned <= 0:
+        earned = to_float(data.get("ancientSouls"), 0.0) + total_spent
+        data["ancientSoulsTotal"] = earned
+
+    data["ancientSouls"] = max(0.0, earned - total_spent)
+    return {"spent": total_spent, "available": data["ancientSouls"],
+            "budget": earned, "over_budget": total_spent > earned}
+
+
+def _resync_ancients(data: dict) -> dict:
+    """Reescreve ``spentHeroSouls`` e o saldo de Hero Souls.
+
+    Mesma ideia dos outsiders: o total ganho (livres + gastos) não muda,
+    só a divisão entre o que está no banco e o que está investido.
+    """
+    collection = (data.get("ancients") or {}).get("ancients") or {}
+    old_spent = sum(
+        to_float(entry.get("spentHeroSouls"), 0.0)
+        for entry in collection.values() if isinstance(entry, dict)
+    )
+    earned = to_float(data.get("heroSouls"), 0.0) + old_spent
+
+    total_spent = 0.0
+    for key, entry in collection.items():
+        if not isinstance(entry, dict):
+            continue
+        level = int(to_float(entry.get("level", 0)))
+        cost = ancient_cost(_entity_id(key, entry), level)
+        entry["spentHeroSouls"] = _hs_text(cost)
+        total_spent += cost
+
+    data["heroSouls"] = _hs_text(max(0.0, earned - total_spent))
+    if "heroSoulsSpent" in data:
+        data["heroSoulsSpent"] = _hs_text(total_spent)
+    return {"spent": total_spent, "available": to_float(data["heroSouls"]),
+            "budget": earned, "over_budget": total_spent > earned}
+
+
+_RESYNC = {"ancient": _resync_ancients, "outsider": _resync_outsiders}
+
+
+def _resync(data: dict, kinds) -> dict:
+    """Refaz a contabilidade das coleções tocadas nesta edição."""
+    return {kind: _RESYNC[kind](data) for kind in kinds if kind in _RESYNC}
 
 
 @editor_bp.post("/stats")
@@ -101,10 +181,11 @@ def update_entity(kind: str):
 
     entry["level"] = level_int
     entry.setdefault("id", int(key))
+    budget = _resync(data, [kind])
     save_current(data)
 
     return jsonify({"ok": True, "id": int(key), "level": level_int,
-                    "save": build_view_model(data)})
+                    "budget": budget, "save": build_view_model(data)})
 
 
 @editor_bp.post("/bulk")
@@ -120,6 +201,7 @@ def bulk_update():
         return err
 
     applied = 0
+    touched = set()
     for change in changes:
         kind = change.get("kind")
         if kind not in _COLLECTIONS:
@@ -137,11 +219,14 @@ def bulk_update():
         if isinstance(entry, dict):
             entry["level"] = level
             entry.setdefault("id", int(key))
+            touched.add(kind)
             applied += 1
 
     if not applied:
         return jsonify({"ok": False, "error": "Nenhuma mudança válida."}), 400
 
+    budget = _resync(data, touched)
     save_current(data)
     logger.info("Atualização em lote: %d entidades", applied)
-    return jsonify({"ok": True, "applied": applied, "save": build_view_model(data)})
+    return jsonify({"ok": True, "applied": applied, "budget": budget,
+                    "save": build_view_model(data)})
