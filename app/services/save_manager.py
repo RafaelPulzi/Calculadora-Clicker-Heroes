@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import shutil
+from copy import deepcopy
 from datetime import datetime
 
 from flask import current_app
@@ -62,15 +63,28 @@ def get_latest_save_path() -> str | None:
     return max(files, key=os.path.getmtime)
 
 
-def generate_json(save_path: str) -> str | None:
-    """Decodifica um save e grava em ``decoded_saves/latest_save.json``."""
+def generate_json(save_path: str, force: bool = False) -> str | None:
+    """Decodifica um save e grava em ``decoded_saves/latest_save.json``.
+
+    Sem ``force``, só reescreve o JSON se o arquivo do jogo for mais novo
+    que ele. Caso contrário, qualquer recarregamento da página apagaria as
+    edições feitas na interface.
+    """
+    path = json_path()
+    try:
+        if not force and os.path.exists(path):
+            if os.path.getmtime(save_path) <= os.path.getmtime(path):
+                current_save_name(os.path.basename(save_path))
+                return path
+    except OSError:
+        pass
+
     try:
         data = decode_save(save_path)
     except (SaveDecodeError, OSError) as exc:
         logger.error("Falha ao decodificar save: %s", exc)
         return None
 
-    path = json_path()
     _write_json(path, data)
     current_save_name(os.path.basename(save_path))
     return path
@@ -94,13 +108,15 @@ def load_current_save() -> dict:
     mtime = os.path.getmtime(path)
     cached = _CACHE.get(path)
     if cached and cached[0] == mtime:
-        return cached[1]
+        # Cópia: o editor altera o dicionário em memória e uma edição que
+        # falha no meio do caminho não pode contaminar o cache.
+        return deepcopy(cached[1])
 
     with open(path, "r", encoding="utf-8") as fh:
         data = json.load(fh)
 
     _CACHE[path] = (mtime, data)
-    return data
+    return deepcopy(data)
 
 
 def has_save() -> bool:

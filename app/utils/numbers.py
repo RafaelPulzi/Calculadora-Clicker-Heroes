@@ -39,7 +39,7 @@ def format_number(value) -> str:
     except (TypeError, ValueError):
         return str(value)
     if f >= 1e15:
-        return f"{f:.3e}"
+        return f"{f:.2e}".replace("e+", "e")
     if f >= 1e9:
         return f"{f / 1e9:.1f}B"
     if f >= 1e6:

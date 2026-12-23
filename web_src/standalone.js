@@ -79,6 +79,9 @@ function pad(s) { return s + '='.repeat((4 - (s.length % 4)) % 4); }
 
 function num(v, d) { const f = parseFloat(v); return isFinite(f) ? Math.trunc(f) : (d || 0); }
 
+/** Número gigante do save como texto; null/vazio viram "0". */
+function big(v) { return (v === null || v === undefined || v === '') ? '0' : String(v); }
+
 function buildView(data) {
   const heroesRaw    = (data.heroCollection || {}).heroes || {};
   const ancientsRaw  = (data.ancients || {}).ancients || {};
@@ -89,6 +92,7 @@ function buildView(data) {
     return {
       id,
       name: HERO_NAMES[id] || ('Hero #' + id),
+      image: HERO_NAMES[id] ? 'static/heroes/' + id + '.png' : '',
       level: num((h || {}).level),
       epicLevel: num((h || {}).epicLevel),
     };
@@ -99,9 +103,11 @@ function buildView(data) {
     return {
       id,
       name: ANCIENT_NAMES[id] || ('Ancient #' + id),
+      image: ANCIENT_IMAGES[id] || '',
       effect: ANCIENT_EFFECTS[id] || '',
+      removed: REMOVED_ANCIENTS.includes(id),
       level: num((a || {}).level),
-      spentHeroSouls: String((a || {}).spentHeroSouls ?? 0),
+      spentHeroSouls: big((a || {}).spentHeroSouls),
     };
   }).sort((a, b) => b.level - a.level);
 
@@ -113,6 +119,7 @@ function buildView(data) {
     return {
       id,
       name: OUTSIDER_NAMES[id],
+      image: OUTSIDER_IMAGES[id] || '',
       effect: OUTSIDER_EFFECTS[id] || '',
       level: num((o || {}).level),
       spentAS: num((o || {}).spentAncientSouls),
@@ -121,7 +128,8 @@ function buildView(data) {
 
   Object.keys(OUTSIDER_NAMES).map(Number).forEach(id => {
     if (!seen.has(id)) {
-      outsiders.push({ id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '', level: 0, spentAS: 0 });
+      outsiders.push({ id, name: OUTSIDER_NAMES[id], image: OUTSIDER_IMAGES[id] || '',
+                       effect: OUTSIDER_EFFECTS[id] || '', level: 0, spentAS: 0 });
     }
   });
   outsiders.sort((a, b) => a.id - b.id);
@@ -130,10 +138,11 @@ function buildView(data) {
     zone: num(data.highestFinishedZonePersist),
     highestZone: num(data.transcendentHighestFinishedZone),
     pretransHZ: num(data.pretranscendentHighestFinishedZone),
-    heroSouls: String(data.heroSouls ?? 0),
-    heroSoulsSpent: String(data.heroSoulsSpent ?? 0),
+    heroSouls: big(data.heroSouls),
+    heroSoulsSpent: big(data.heroSoulsSpent),
     ancientSouls: num(data.ancientSoulsTotal),
-    gold: String(data.gold ?? 0),
+    ancientSoulsAvailable: num(data.ancientSouls),
+    gold: big(data.gold),
     transcensions: num(data.numberOfTranscensions),
     ascensions: num(data.numAscensionsThisTranscension),
     rubies: num(data.rubies),
@@ -161,21 +170,51 @@ function affordableLevel(id, budget) {
     const mid = Math.floor((lo + hi + 1) / 2);
     if (outsiderCost(id, mid) <= budget) lo = mid; else hi = mid - 1;
   }
-  const cap = OUTSIDER_SOFT_CAP[id];
-  return cap ? Math.min(lo, cap) : lo;
+  [OUTSIDER_SOFT_CAP, OUTSIDER_MAX_LEVEL].forEach(caps => {
+    const cap = caps[id];
+    if (cap !== undefined) lo = Math.min(lo, cap);
+  });
+  return lo;
+}
+
+/** Transcendent Power (%): TP = 25 - 23 * e^(-0.0003 * AS), teto de 25%. */
+function transcendentPower(as) {
+  return TP_MAX - 23 * Math.exp(-0.0003 * Math.max(0, as || 0));
+}
+
+/** AS ganhas em uma transcensão: floor(5 * log10(HS sacrificadas)). */
+function ancientSoulsFromRun(heroSouls) {
+  const hs = parseFloat(heroSouls);
+  return (isFinite(hs) && hs >= 10) ? Math.floor(5 * Math.log10(hs)) : 0;
+}
+
+/** Nível de Borb que anula o acréscimo de monstros por zona até `hze`. */
+function borbTargetForZone(hze) {
+  return Math.max(0, Math.floor((parseFloat(hze) || 0) / ZONES_PER_BORB_LEVEL));
 }
 
 function optimizeOutsiders(totalAS, current, hze, playstyle) {
   totalAS = Math.max(0, Math.trunc(totalAS || 0));
   const useBorb = (hze || 0) >= BORB_MIN_HZE;
 
-  const plan = { 2: affordableLevel(2, totalAS * 0.12) };
+  const build = (typeof BUILDS !== 'undefined' && BUILDS[playstyle]) || null;
+  const plan = { 2: affordableLevel(2, totalAS * (build ? build.chor_share : 0.12)) };
   Object.entries(OUT_BASELINE).forEach(([id, lvl]) => { plan[id] = lvl; });
 
   let spent = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
   const remaining = Math.max(0, totalAS - spent);
 
-  const weights = Object.assign({}, OUT_RATIOS[playstyle] || OUT_RATIOS.idle);
+  const endgame = (hze || 0) >= ENDGAME_HZE;
+  const table = endgame ? OUT_ENDGAME_RATIOS : OUT_RATIOS;
+  const weights = Object.assign({},
+    build ? (endgame ? build.outsiders : build.outsiders_classic)
+          : (table[playstyle] || table.idle));
+  let left = remaining;
+  if (endgame) {
+    // Rhageist: alvo fixo e barato, fora da divisão por peso.
+    plan[7] = build ? build.rhageist : RHAGEIST_ENDGAME_LEVEL;
+    left = Math.max(0, left - outsiderCost(7, plan[7]));
+  }
   if (!useBorb) {
     const w = weights[6] || 0;
     delete weights[6];
@@ -186,7 +225,18 @@ function optimizeOutsiders(totalAS, current, hze, playstyle) {
 
   const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
   Object.entries(weights).forEach(([id, w]) => {
-    plan[id] = affordableLevel(id, remaining * (w / totalWeight));
+    plan[id] = affordableLevel(id, left * (w / totalWeight));
+  });
+
+  // Borb tem alvo exato: HZE / 5.000. Passar dele não compra zona nenhuma.
+  if (endgame && (plan[6] || 0) > 0) {
+    plan[6] = Math.min(plan[6], Math.max(1, borbTargetForZone(hze)));
+  }
+
+  // Outsider que a build não usa tem alvo 0, e não o nível atual: as
+  // Ancient Souls voltam inteiras no respec, que é grátis no jogo.
+  Object.keys(OUTSIDER_NAMES).forEach(id => {
+    if (plan[id] === undefined) plan[id] = 0;
   });
 
   const planned = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
@@ -197,82 +247,230 @@ function optimizeOutsiders(totalAS, current, hze, playstyle) {
     const cur = (current.find(o => o.id === id) || {}).level || 0;
     const rec = Math.trunc(plan[id] ?? cur);
     return {
-      id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '',
+      id, name: OUTSIDER_NAMES[id], image: OUTSIDER_IMAGES[id] || '',
+      effect: OUTSIDER_EFFECTS[id] || '',
       current: cur, recommended: rec, delta: rec - cur, cost: outsiderCost(id, rec),
     };
   });
 
   const totalSpent = recommendations.reduce((s, r) => s + r.cost, 0);
+  const tp = transcendentPower(totalAS);
   const notes = [
-    useBorb
-      ? 'Borb recebe parte grande das AS — reduzir monstros por zona é o maior ganho no late game.'
-      : `Borb fica em 0: ele só compensa acima da zona ${BORB_MIN_HZE.toLocaleString('pt-BR')}.`,
-    'Xyliqil, K\'Ariqua e Orphalas rendem pouco e ficam fora do plano.',
+    `Transcendent Power: ${tp.toFixed(2)}% de ${TP_MAX}% ` + (tp >= 24.99
+      ? '(no teto — AS extras só valem como nível de outsider).'
+      : `(o teto chega perto dos 30.000 AS; você tem ${Math.trunc(totalAS).toLocaleString('pt-BR')}).`),
   ];
+  if (endgame) {
+    const target = borbTargetForZone(hze);
+    notes.push(`Borb ideal para a zona ${Math.trunc(hze).toLocaleString('pt-BR')}: nível ${target} `
+      + `(${outsiderCost(6, target).toLocaleString('pt-BR')} AS) — é o que anula os +0,1 monstro `
+      + 'por zona que o jogo soma a cada 500 zonas.');
+    notes.push('Perfil de end-game: a cada 500 zonas o jogo soma +0,1 monstro por zona e '
+      + '+0,4 monstro de vida no boss, e corta 2% de chance de primal e 2s do timer. '
+      + "Borb, K'Ariqua, Rhageist e Orphalas existem para desfazer isso — por isso "
+      + 'recebem peso aqui e não no perfil clássico.');
+  }
+  notes.push(useBorb
+    ? 'Borb recebe parte grande das AS — reduzir monstros por zona é o maior ganho no late game.'
+    : `Borb fica em 0: ele só compensa acima da zona ${BORB_MIN_HZE.toLocaleString('pt-BR')}.`);
+  notes.push(endgame
+    ? 'Xyliqil escala mal (1,5^nível sobre bônus de idle) e fica em 0.'
+    : "Xyliqil, K'Ariqua e Orphalas rendem pouco antes do end-game e ficam fora do plano.");
+  notes.push("Chor'gorloth trava no nível " + OUTSIDER_MAX_LEVEL[2]
+    + ' (' + outsiderCost(2, OUTSIDER_MAX_LEVEL[2]).toLocaleString('pt-BR') + ' AS); o plano para em '
+    + OUTSIDER_SOFT_CAP[2] + ', onde o desconto já passa de 95%.');
 
   return {
     recommendations, total_as: totalAS, total_as_spent: totalSpent,
-    as_remaining: totalAS - totalSpent, playstyle, use_borb: useBorb, notes,
+    as_remaining: totalAS - totalSpent, playstyle, use_borb: useBorb,
+    endgame_model: endgame, transcendent_power: Math.round(tp * 1000) / 1000, notes,
   };
 }
 
+/** Custo cumulativo em HS, pelas fórmulas reais do jogo. Sem o custo
+ *  de invocação (ver ancientSummonCost). */
 function ancientCost(id, level) {
   level = Math.trunc(level);
-  if (level <= 0) return 0;
-  if (ANCIENT_LINEAR_COST.includes(Number(id))) return level;
-  return level * (level + 1) / 2;
+  if (!isFinite(level) || level <= 0) return 0;
+  switch (ANCIENT_COST_MODEL[Number(id)] || 'triangular') {
+    case 'morgulis':    return level - 1;
+    case 'exponencial': return Math.pow(2, level + 1) - 4;
+    case 'potencia': {
+      const r = Math.sqrt(level);
+      return Math.max(0, Math.round(0.4 * level * level * r + 0.5 * level * r + 0.125 * r - 1.025));
+    }
+    default:            return level * (level + 1) / 2 - 1;
+  }
+}
+
+function ancientSummonCost(nth) {
+  if (nth <= 0) return 0;
+  return ANCIENT_SUMMON_COSTS[Math.min(nth, ANCIENT_SUMMON_COSTS.length) - 1];
+}
+
+/** Maior nível de um ancient que cabe no orçamento. */
+function ancientMaxLevel(id, budget) {
+  if (!(budget > 0)) return 0;
+  const cap = ANCIENT_MAX_LEVEL[Number(id)];
+  const model = ANCIENT_COST_MODEL[Number(id)] || 'triangular';
+  let hi;
+  if (cap) hi = cap;
+  else if (model === 'exponencial') hi = Math.max(1, Math.floor(Math.log2(budget + 4)) + 2);
+  else if (model === 'morgulis')    hi = Math.floor(budget) + 1;
+  else if (model === 'potencia')    hi = Math.max(1, Math.floor(Math.pow(budget / 0.4, 0.4)) + 2);
+  else                              hi = Math.max(1, Math.floor(Math.sqrt(budget * 2)) + 2);
+  let lo = 0;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (ancientCost(id, mid) <= budget) lo = mid; else hi = mid - 1;
+  }
+  return lo;
 }
 
 function optimizeAncients(heroSouls, current, playstyle, spentHS) {
   const unspent = Math.max(0, parseFloat(heroSouls) || 0);
   const totalHS = unspent + Math.max(0, spentHS || 0);
   const main = totalHS > 1 ? Math.max(0, Math.floor(Math.sqrt(totalHS)) - 1) : 0;
+  const endgame = totalHS >= ENDGAME_HS_THRESHOLD;
+
+  const build = (typeof BUILDS !== 'undefined' && BUILDS[playstyle]) || null;
+  const oom = build ? build.oom : (ANC_OOM[playstyle] || ANC_OOM.idle);
+  const ratios = build ? build.ratio : (ANC_RATIOS[playstyle] || ANC_RATIOS.idle);
+  const support = build ? build.support : ANC_LOG;
+  const supportShare = build ? build.support_share : SUPPORT_HS_SHARE;
 
   const plan = {};
-  Object.entries(ANC_RATIOS[playstyle] || ANC_RATIOS.idle).forEach(([id, ratio]) => {
-    plan[id] = Math.max(0, Math.trunc(main * ratio));
-  });
-
-  if (main > 1) {
-    const lnMain = Math.log(main);
-    Object.entries(ANC_LOG).forEach(([id, coef]) => {
-      plan[id] = Math.max(0, Math.trunc(coef * lnMain));
+  if (endgame) {
+    const logHS = Math.log10(totalHS);
+    Object.entries(oom).forEach(([id, coef]) => {
+      plan[id] = Math.max(0, Math.floor(Math.pow(10, coef * logHS)));
     });
-    plan[3] = Math.max(0, Math.trunc(SOLOMON_COEF * Math.pow(main, SOLOMON_EXP)));
+  } else {
+    Object.entries(ratios).forEach(([id, ratio]) => {
+      plan[id] = Math.max(0, Math.trunc(main * ratio));
+    });
   }
 
-  const planned = Object.entries(plan).reduce((s, [id, l]) => s + ancientCost(id, l), 0);
-  plan[16] = Math.max(0, Math.trunc(totalHS - planned));
+  // Suporte (custo 2^n): fatia fixa do orçamento, dividida por peso.
+  const pool = totalHS * supportShare;
+  const weightSum = Object.values(support).reduce((a, b) => a + b, 0) || 1;
+  Object.entries(support).forEach(([id, w]) => {
+    plan[id] = ancientMaxLevel(id, pool * w / weightSum);
+  });
+
+  REMOVED_ANCIENTS.forEach(id => { delete plan[id]; });
+  Object.entries(ANCIENT_MAX_LEVEL).forEach(([id, cap]) => {
+    if (plan[id] !== undefined) plan[id] = Math.min(plan[id], cap);
+  });
+
+  fitToBudget(plan, totalHS, endgame && build ? build.main_share : null);
+
+  const planned = Object.keys(plan).reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  const leftover = Math.max(0, totalHS - planned) * 0.999;
+  plan[16] = leftover >= 1 ? Math.floor(leftover) + 1 : 0;
 
   const ids = new Set(Object.keys(plan).map(Number));
   current.forEach(a => ids.add(a.id));
 
   let totalNeeded = 0;
-  const recommendations = [...ids].filter(id => plan[id] !== undefined || !SKILL_ANCIENTS.includes(id)).map(id => {
-    const cur = (current.find(a => a.id === id) || {}).level || 0;
-    const inPlan = plan[id] !== undefined;
-    // Hero Souls gastos não voltam: nunca sugerir rebaixar um ancient.
-    const rec = inPlan ? Math.max(cur, Math.trunc(plan[id])) : cur;
-    const cost = Math.max(0, ancientCost(id, rec) - ancientCost(id, cur));
-    totalNeeded += cost;
-    return {
-      id, name: ANCIENT_NAMES[id] || ('Ancient #' + id), effect: ANCIENT_EFFECTS[id] || '',
-      current: cur, recommended: rec, delta: rec - cur,
-      hs_cost: cost, affordable: cost <= unspent, in_plan: inPlan,
-    };
-  }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const recommendations = [...ids]
+    .filter(id => plan[id] !== undefined || !SKILL_ANCIENTS.includes(id))
+    .map(id => {
+      const cur = (current.find(a => a.id === id) || {}).level || 0;
+      const inPlan = plan[id] !== undefined;
+      // Hero Souls gastos não voltam: nunca sugerir rebaixar um ancient.
+      const rec = inPlan ? Math.max(cur, Math.trunc(plan[id])) : cur;
+      const cost = Math.max(0, ancientCost(id, rec) - ancientCost(id, cur));
+      totalNeeded += cost;
+      return {
+        id, name: ANCIENT_NAMES[id] || ('Ancient #' + id),
+        image: ANCIENT_IMAGES[id] || '',
+        effect: ANCIENT_EFFECTS[id] || '',
+        removed: REMOVED_ANCIENTS.includes(id),
+        current: cur, recommended: rec, delta: rec - cur,
+        hs_cost: cost, cost: ancientCost(id, rec),
+        affordable: cost <= unspent, in_plan: inPlan,
+      };
+    }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  const notes = endgame
+    ? ['Modelo de end-game: cada ancient recebe uma fração da ordem de grandeza do total de Hero Souls (nível = 10^(coef × log10 HS)).']
+    : ['Base do cálculo: Hero Souls não gastos ≈ (nível do principal + 1)².'];
+  notes.push('Ancients de custo 2^n (Atman, Bubos, Dora, Kumawakamaru, Chronos, Dogcog, Fortuna) sobem com o logaritmo do principal — o custo dobra a cada nível.');
+  notes.push('Ancients de habilidade (Vaagur, Chawedo, Berserker…) ficam a seu critério.');
+  notes.push('Solomon, Khrysos, Thusia e Iris foram removidos do jogo e nunca entram no plano.');
 
   return {
     recommendations,
     main_level: main,
-    main_name: playstyle === 'active' ? 'Fragsworth' : 'Siyalatas',
-    hs_available: unspent, hs_total: totalHS,
-    total_hs_needed: totalNeeded, affordable: totalNeeded <= unspent, playstyle,
-    notes: [
-      'Base do cálculo: Hero Souls não gastos ≈ (nível do principal + 1)².',
-      'Ancients de habilidade (Vaagur, Chawedo, Berserker…) ficam a seu critério.',
-    ],
+    main_name: (ANCIENT_NAMES[build ? build.main : 5] || 'Siyalatas').split(',')[0],
+    build: playstyle,
+    build_label: build ? build.label : playstyle,
+    experimental: !!(build && build.experimental),
+    hs_available: unspent, hs_total: totalHS, plan_cost: planned + ancientCost(16, plan[16]),
+    total_hs_needed: totalNeeded, affordable: totalNeeded <= unspent,
+    endgame_model: endgame, playstyle, notes,
   };
+}
+
+/** Encolhe os ancients de custo triangular/potência até o plano caber. */
+function fitToBudget(plan, totalHS, mainShare) {
+  if (!(totalHS > 0)) { Object.keys(plan).forEach(id => { plan[id] = 0; }); return; }
+  const scalable = Object.keys(plan).filter(id => {
+    const m = ANCIENT_COST_MODEL[Number(id)] || 'triangular';
+    return m === 'triangular' || m === 'potencia';
+  });
+  if (!scalable.length) return;
+
+  const fixed = Object.keys(plan)
+    .filter(id => !scalable.includes(id))
+    .reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  // Com mainShare a fatia do grupo multiplicativo é fixada no que sobra
+  // depois do suporte 2^n; o resto é de Morgulis por construção.
+  let budget = totalHS - fixed;
+  if (mainShare != null) budget = budget * mainShare;
+  if (budget <= 0) { scalable.forEach(id => { plan[id] = 0; }); return; }
+
+  let cost = scalable.reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  for (let i = 0; i < 6; i++) {
+    if (!(cost > 0)) break;
+    if (mainShare == null && cost <= budget) break;
+    if (mainShare != null && cost >= budget * 0.99 && cost <= budget) break;
+    const factor = Math.sqrt(budget / cost) * 0.999;
+    scalable.forEach(id => { plan[id] = Math.max(0, Math.floor(plan[id] * factor)); });
+    cost = scalable.reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  }
+}
+
+/** Comparação entre builds, calculada no próprio navegador.
+ *  Mesma forma de resposta que /api/compare na versão Flask. */
+function buildComparison() {
+  if (!RAW_SAVE || typeof BUILDS === 'undefined') return null;
+  const spentHS = SAVE_DATA.ancients.reduce(
+    (s, a) => s + (parseFloat(a.spentHeroSouls) || 0), 0);
+  const hze = parseFloat(SAVE_DATA.highestZone) || 0;
+
+  const rows = BUILD_ORDER.map(key => {
+    const anc = optimizeAncients(SAVE_DATA.heroSouls, SAVE_DATA.ancients, key, spentHS);
+    const out = optimizeOutsiders(SAVE_DATA.ancientSouls, SAVE_DATA.outsiders, hze, key);
+    const ancients = {}, ancientCosts = {}, outsiders = {}, outsiderCosts = {};
+    anc.recommendations.filter(r => r.in_plan).forEach(r => {
+      ancients[r.id] = r.recommended;
+      ancientCosts[r.id] = r.cost;
+    });
+    out.recommendations.forEach(r => {
+      outsiders[r.id] = r.recommended;
+      outsiderCosts[r.id] = r.cost;
+    });
+    return {
+      id: key, label: BUILDS[key].label, short: BUILDS[key].short,
+      experimental: BUILDS[key].experimental,
+      ancients, ancient_costs: ancientCosts,
+      plan_cost: anc.plan_cost, total_hs: anc.hs_total,
+      outsiders, outsider_costs: outsiderCosts, total_as: out.total_as,
+    };
+  });
+  return { builds: rows, hze };
 }
 
 function nextMilestone(level) {
@@ -391,6 +589,61 @@ function setEntityLevel(kind, id, level) {
   collection[key].id = collection[key].id ?? Number(id);
 }
 
+// ── Contabilidade das almas ───────────────────────────────────
+// O jogo mantém `livres + Σ gastos = total ganho`. Gravar só o nível
+// quebra essa identidade e o jogo recusa (ou presenteia) almas na
+// importação. Espelha _resync_ancients / _resync_outsiders do backend.
+
+function resyncAncients() {
+  const coll = (RAW_SAVE.ancients || {}).ancients || {};
+  const entries = Object.entries(coll).filter(([, e]) => e && typeof e === 'object');
+  if (!entries.length) return;
+
+  // Ordem de invocação: purchaseTime e, no empate, o ID.
+  const order = entries.slice().sort((a, b) =>
+    (parseFloat(a[1].purchaseTime) || 0) - (parseFloat(b[1].purchaseTime) || 0) ||
+    Number(a[1].id ?? a[0]) - Number(b[1].id ?? b[0]));
+  const summon = {};
+  order.forEach(([key], i) => { summon[key] = ancientSummonCost(i + 1); });
+
+  const oldSpent = entries.reduce((s, [, e]) => s + (parseFloat(e.spentHeroSouls) || 0), 0);
+  const earned = (parseFloat(RAW_SAVE.heroSouls) || 0) + oldSpent;
+
+  let spent = 0;
+  entries.forEach(([key, e]) => {
+    const id = Number(e.id ?? key);
+    const cost = ancientCost(id, Math.trunc(parseFloat(e.level) || 0)) + summon[key];
+    e.spentHeroSouls = String(cost);
+    spent += cost;
+  });
+
+  RAW_SAVE.heroSouls = String(Math.max(0, earned - spent));
+  if (RAW_SAVE.heroSoulsSpent !== null && RAW_SAVE.heroSoulsSpent !== undefined) {
+    RAW_SAVE.heroSoulsSpent = String(spent);
+  }
+}
+
+function resyncOutsiders() {
+  const coll = (RAW_SAVE.outsiders || {}).outsiders || {};
+  let spent = 0;
+  Object.entries(coll).forEach(([key, e]) => {
+    if (!e || typeof e !== 'object') return;
+    const id = Number(e.id ?? key);
+    const cost = outsiderCost(id, Math.trunc(parseFloat(e.level) || 0));
+    e.spentAncientSouls = cost;
+    spent += cost;
+  });
+
+  let earned = parseFloat(RAW_SAVE.ancientSoulsTotal) || 0;
+  if (earned <= 0) {
+    earned = (parseFloat(RAW_SAVE.ancientSouls) || 0) + spent;
+    RAW_SAVE.ancientSoulsTotal = earned;
+  }
+  RAW_SAVE.ancientSouls = Math.max(0, earned - spent);
+}
+
+const RESYNC = { ancient: resyncAncients, outsider: resyncOutsiders };
+
 function applyEntity(kind, id) {
   if (!requireSave()) return;
   const input = document.getElementById(`${kind}-${id}`);
@@ -398,6 +651,7 @@ function applyEntity(kind, id) {
   if (isNaN(level) || level < 0) { toast('Nível inválido.', 'error'); return; }
 
   setEntityLevel(kind, id, level);
+  if (RESYNC[kind]) RESYNC[kind]();
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
   pushHistory();
@@ -413,6 +667,8 @@ function applyQuickEdit() {
   if (as_)  RAW_SAVE.ancientSoulsTotal = parseFloat(as_) || 0;
   if (zone) RAW_SAVE.highestFinishedZonePersist = parseInt(zone, 10) || 0;
   if (gold) RAW_SAVE.gold = String(gold);
+  // Mexer no total de AS muda o saldo livre; refaz a conta.
+  if (as_) resyncOutsiders();
 
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
@@ -431,6 +687,9 @@ function applyOptimizer() {
 
   if (!applied) { toast('Nada para aplicar.', 'info'); return; }
 
+  resyncAncients();
+  resyncOutsiders();
+
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
   pushHistory();
@@ -443,14 +702,7 @@ function applyOptimizer() {
 // ─────────────────────────────────────────────────────────────
 
 let lastPlan = null;
-let currentPlaystyle = 'idle';
-
-function setPlaystyle(ps, btn) {
-  currentPlaystyle = ps;
-  document.querySelectorAll('.playstyle-tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  runOptimizer();
-}
+let currentPlaystyle = (typeof DEFAULT_BUILD !== 'undefined') ? DEFAULT_BUILD : 'idle';
 
 function runOptimizer() {
   const el = document.getElementById('optimizer-results');

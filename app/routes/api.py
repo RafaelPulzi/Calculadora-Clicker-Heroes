@@ -4,7 +4,8 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.calculators.ancient_calc import PLAYSTYLES, optimize_ancients
+from app.calculators.ancient_calc import optimize_ancients
+from app.data.builds import BUILD_ORDER, BUILDS, DEFAULT_BUILD, build_catalog
 from app.calculators.hero_calc import optimize_heroes
 from app.calculators.outsider_calc import optimize_outsiders
 from app.routes.parsing import (
@@ -30,8 +31,66 @@ def _save_or_error():
 
 
 def _playstyle() -> str | None:
-    playstyle = request.args.get("playstyle", "idle")
-    return playstyle if playstyle in PLAYSTYLES else None
+    """Nome da build pedida, ou ``None`` se não existir.
+
+    Aceita ``build`` e o ``playstyle`` legado — as builds clássicas
+    continuam valendo pelos mesmos nomes de antes.
+    """
+    name = request.args.get("build") or request.args.get("playstyle") or DEFAULT_BUILD
+    return name if name in BUILDS else None
+
+
+def _unknown_build():
+    return jsonify({
+        "error": "Build desconhecida.",
+        "builds": sorted(BUILDS),
+    }), 400
+
+
+@api_bp.get("/builds")
+def builds():
+    """Catálogo de builds, para montar o seletor do otimizador."""
+    return jsonify({"builds": build_catalog(), "default": DEFAULT_BUILD})
+
+
+@api_bp.get("/compare")
+def compare():
+    """Mesma banca de Hero Souls e Ancient Souls, todas as builds.
+
+    Serve ao gráfico de comparação: mostra o que cada build faz de
+    diferente com exatamente o mesmo orçamento.
+    """
+    data, err = _save_or_error()
+    if err:
+        return err
+
+    stats = build_view_model(data)
+    unspent = to_float(stats.get("heroSouls"), 0.0)
+    spent = spent_hero_souls_total(data)
+    ancient_souls = to_float(stats.get("ancientSouls"), 0.0)
+    hze = int(to_float(stats.get("highestZone"), 0.0))
+
+    rows = []
+    for key in BUILD_ORDER:
+        anc = optimize_ancients(unspent, {}, key, spent)
+        out = optimize_outsiders(ancient_souls, {}, hze, key)
+        rows.append({
+            "id": key,
+            "label": BUILDS[key]["label"],
+            "short": BUILDS[key]["short"],
+            "experimental": BUILDS[key]["experimental"],
+            "ancients": {r["id"]: r["recommended"] for r in anc["recommendations"]
+                         if r["in_plan"]},
+            "ancient_costs": {r["id"]: r["cost"] for r in anc["recommendations"]
+                              if r["in_plan"]},
+            "plan_cost": anc.get("plan_cost", 0),
+            "total_hs": anc.get("hs_total", 0),
+            "outsiders": {r["id"]: r["recommended"] for r in out["recommendations"]},
+            "outsider_costs": {r["id"]: r["cost"] for r in out["recommendations"]},
+            "total_as": out.get("total_as", 0),
+        })
+
+    return jsonify({"builds": rows, "hze": hze})
 
 
 @api_bp.get("/history")
@@ -61,7 +120,7 @@ def optimize_all():
     """Plano completo: outsiders + ancients + heróis."""
     playstyle = _playstyle()
     if playstyle is None:
-        return jsonify({"error": "playstyle deve ser idle, active ou hybrid."}), 400
+        return _unknown_build()
 
     data, err = _save_or_error()
     if err:
@@ -97,7 +156,7 @@ def optimize_all():
 def optimize_outsiders_api():
     playstyle = _playstyle()
     if playstyle is None:
-        return jsonify({"error": "playstyle deve ser idle, active ou hybrid."}), 400
+        return _unknown_build()
     data, err = _save_or_error()
     if err:
         return err
@@ -113,7 +172,7 @@ def optimize_outsiders_api():
 def optimize_ancients_api():
     playstyle = _playstyle()
     if playstyle is None:
-        return jsonify({"error": "playstyle deve ser idle, active ou hybrid."}), 400
+        return _unknown_build()
     data, err = _save_or_error()
     if err:
         return err
@@ -129,7 +188,7 @@ def optimize_ancients_api():
 def optimize_heroes_api():
     playstyle = _playstyle()
     if playstyle is None:
-        return jsonify({"error": "playstyle deve ser idle, active ou hybrid."}), 400
+        return _unknown_build()
     data, err = _save_or_error()
     if err:
         return err

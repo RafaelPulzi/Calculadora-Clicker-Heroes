@@ -4,7 +4,7 @@
 
 let SAVE_DATA     = window.__SAVE_DATA__ || {};
 let SAVE_HISTORY  = window.__SAVE_HISTORY__ || [];
-const HAS_SAVE    = Boolean(SAVE_DATA && (SAVE_DATA.heroes || []).length);
+let HAS_SAVE      = Boolean(SAVE_DATA && (SAVE_DATA.heroes || []).length);
 
 const TAB_LABELS = {
   dashboard: ['Dashboard',   'Resumo do save atual'],
@@ -29,7 +29,7 @@ const chartInstances = {};
 function fmt(n) {
   const f = parseFloat(n);
   if (!isFinite(f)) return String(n ?? '—');
-  if (f >= 1e15) return f.toExponential(2);
+  if (f >= 1e15) return f.toExponential(2).replace('e+', 'e');
   if (f >= 1e9)  return (f / 1e9).toFixed(1) + 'B';
   if (f >= 1e6)  return (f / 1e6).toFixed(1) + 'M';
   if (f >= 1e3)  return (f / 1e3).toFixed(1) + 'K';
@@ -40,6 +40,16 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+}
+
+/** Sprite de uma entidade. Caminho relativo: funciona no Flask (servido
+ *  em "/") e na versão estática publicada em um subdiretório. Some sozinho
+ *  se o arquivo não existir. */
+function sprite(path, name) {
+  if (!path) return '';
+  return `<img class="entity-sprite" src="${esc(path)}" alt="${esc(name || '')}"
+               loading="lazy" decoding="async"
+               onerror="this.style.visibility='hidden'">`;
 }
 
 function busy(id, on) {
@@ -69,6 +79,7 @@ function postJSON(url, payload) {
 function adoptSave(save) {
   if (!save) return;
   SAVE_DATA = save;
+  HAS_SAVE = Boolean((save.heroes || []).length);
   renderAll();
 }
 
@@ -109,7 +120,14 @@ function renderDashboard() {
   const d = SAVE_DATA;
   const set = (id, value) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = value;
+    if (!el) return;
+    el.textContent = value;
+    // "1.00e100" não cabe no corpo de 22px: encolhe por comprimento e
+    // guarda o valor inteiro no title.
+    if (el.classList.contains('stat-value')) {
+      el.classList.toggle('is-long', String(value).length > 7);
+      el.title = String(value);
+    }
   };
 
   set('stat-zone',     fmt(d.zone));
@@ -118,8 +136,10 @@ function renderDashboard() {
   set('stat-rubies',   'Rubis: ' + fmt(d.rubies));
   set('stat-hs',       fmt(d.heroSouls));
   set('stat-hs-sub',   'Gastos: ' + fmt(d.heroSoulsSpent));
+  const asSpent = (d.outsiders || []).reduce((s, o) => s + (o.spentAS || 0), 0);
   set('stat-as',       fmt(d.ancientSouls));
-  set('stat-as-sub',   'Investidas: ' + fmt((d.outsiders || []).reduce((s, o) => s + (o.spentAS || 0), 0)));
+  set('stat-as-sub',   'Investidas: ' + fmt(asSpent) + ' · livres: ' +
+                       fmt(d.ancientSoulsAvailable ?? Math.max(0, (d.ancientSouls || 0) - asSpent)));
   set('stat-trans',    fmt(d.transcensions));
   set('stat-htz',      'Ascensões na run: ' + fmt(d.ascensions));
   set('stat-levels',   fmt(d.totalHeroLevels));
@@ -213,12 +233,12 @@ function renderHeroes(filter) {
   grid.innerHTML = list.map(h => `
     <div class="hero-card" id="hero-card-${h.id}">
       <div class="hero-avatar">
-        <img src="/static/heroes/${h.id}.png" alt="" loading="lazy"
+        <img src="${esc(h.image || ('static/heroes/' + h.id + '.png'))}" alt="" loading="lazy"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:9px;color:var(--text-muted)">#${h.id}</div>
       </div>
       <div class="hero-info">
-        <div class="hero-name">${esc(h.name)}</div>
+        <div class="hero-name" title="${esc(h.name)}">${esc(h.name)}</div>
         <div class="hero-meta">ID ${h.id} · Gilds: ${h.epicLevel}</div>
       </div>
       <div class="hero-level-badge">${h.level === 0 ? 'Bloqueado' : 'Nv ' + fmt(h.level)}</div>
@@ -267,7 +287,15 @@ function renderAncients() {
   tbody.innerHTML = list.map(a => `
     <tr>
       <td class="mono" style="color:var(--text-muted)">${a.id}</td>
-      <td style="font-weight:500">${esc(a.name)}</td>
+      <td>
+        <div class="entity-cell">
+          ${sprite(a.image, a.name)}
+          <div class="entity-label">
+            <div class="entity-name">${esc(a.name)}</div>
+            ${a.removed ? '<span class="entity-tag">removido do jogo</span>' : ''}
+          </div>
+        </div>
+      </td>
       <td class="mono" style="color:var(--gold)">${fmt(a.level)}</td>
       <td class="mono" style="color:var(--text-muted)">${fmt(a.spentHeroSouls)}</td>
       <td style="font-size:11px;color:var(--text-muted)">${esc(a.effect)}</td>
@@ -298,7 +326,12 @@ function renderOutsiders() {
   tbody.innerHTML = list.map(o => `
     <tr>
       <td class="mono" style="color:var(--text-muted)">${o.id}</td>
-      <td style="font-weight:500">${esc(o.name)}</td>
+      <td>
+        <div class="entity-cell">
+          ${sprite(o.image, o.name)}
+          <div class="entity-label"><div class="entity-name">${esc(o.name)}</div></div>
+        </div>
+      </td>
       <td class="mono" style="color:var(--teal)">${fmt(o.level)}</td>
       <td class="mono" style="color:var(--text-muted)">${fmt(o.spentAS)}</td>
       <td style="font-size:11px;color:var(--text-muted)">${esc(o.effect)}</td>
@@ -334,11 +367,71 @@ async function applyEntity(kind, id) {
 //  Otimizador
 // ─────────────────────────────────────────────────────────────
 
-function setPlaystyle(ps, btn) {
-  currentPlaystyle = ps;
-  document.querySelectorAll('.playstyle-tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
+function buildCatalog() {
+  // BUILD_CATALOG vem de tools/gamedata_js.py, igual nas duas versões.
+  return (typeof BUILD_CATALOG !== 'undefined' && BUILD_CATALOG.length)
+    ? BUILD_CATALOG
+    : [{ id: 'idle', label: 'Idle', short: 'Idle', experimental: false,
+         summary: '', when: '', hypothesis: '', steps: [] }];
+}
+
+function buildById(id) {
+  return buildCatalog().find(b => b.id === id) || buildCatalog()[0];
+}
+
+function fillBuildSelect() {
+  const sel = document.getElementById('build-select');
+  if (!sel) return;
+  const groups = [
+    ['Clássicas (consenso da comunidade)', buildCatalog().filter(b => !b.experimental)],
+    ['Experimentais (hipóteses a medir)',  buildCatalog().filter(b =>  b.experimental)],
+  ];
+  sel.innerHTML = groups.filter(([, list]) => list.length).map(([name, list]) => `
+    <optgroup label="${esc(name)}">
+      ${list.map(b => `<option value="${esc(b.id)}">${esc(b.label)}</option>`).join('')}
+    </optgroup>
+  `).join('');
+  sel.value = currentPlaystyle;
+}
+
+function setBuild(id) {
+  currentPlaystyle = id;
+  const sel = document.getElementById('build-select');
+  if (sel && sel.value !== id) sel.value = id;
+  renderBuildGuide();
   runOptimizer();
+  // Os índices e a projeção dependem da build escolhida.
+  if (chartsLoaded) loadCharts();
+}
+
+// Mantido para compatibilidade com links e atalhos antigos.
+function setPlaystyle(ps) { setBuild(ps); }
+
+function renderBuildGuide() {
+  const host = document.getElementById('build-guide');
+  if (!host) return;
+  const b = buildById(currentPlaystyle);
+  const meta = [];
+  if (b.when) meta.push(`<b>Quando usar:</b> ${esc(b.when)}`);
+  if (b.experimental && b.hypothesis) {
+    meta.push(`<b>Hipótese:</b> ${esc(b.hypothesis)}`);
+  }
+  host.innerHTML = `
+    <div class="build-guide">
+      <div class="build-guide-head">
+        <span class="build-guide-title">${esc(b.label)}</span>
+        <span class="build-guide-flag ${b.experimental ? 'is-exp' : 'is-std'}">
+          ${b.experimental ? 'experimental' : 'consenso'}
+        </span>
+      </div>
+      <div class="build-guide-summary">${esc(b.summary)}</div>
+      ${meta.length ? `<div class="build-guide-meta">${meta.join('<br>')}</div>` : ''}
+      ${b.steps && b.steps.length ? `
+        <ol class="build-guide-steps">
+          ${b.steps.map(st => `<li>${esc(st)}</li>`).join('')}
+        </ol>` : ''}
+    </div>
+  `;
 }
 
 async function runOptimizer() {
@@ -346,7 +439,7 @@ async function runOptimizer() {
   el.innerHTML = '<div class="empty-state"><span class="spinner"></span> Calculando…</div>';
 
   try {
-    const plan = await api('/api/optimize?playstyle=' + currentPlaystyle);
+    const plan = await api('/api/optimize?build=' + encodeURIComponent(currentPlaystyle));
     lastPlan = plan;
     el.innerHTML = renderPlan(plan);
     document.getElementById('optimizer-actions').style.display = 'flex';
@@ -426,7 +519,7 @@ function renderLevelCard(title, rows, opts) {
 
       ${rows.length ? rows.map(r => `
         <div class="optimizer-row">
-          <span class="optimizer-name" title="${esc(r.effect || '')}">${esc(r.name)}</span>
+          <span class="optimizer-name" title="${esc(r.effect || '')}">${sprite(r.image, r.name)}<span>${esc(r.name)}</span></span>
           <span class="optimizer-current">${fmt(r.current)}</span>
           <span class="optimizer-arrow">→</span>
           <span class="optimizer-target">${fmt(r.recommended)}</span>
@@ -488,6 +581,17 @@ async function refreshHistory() {
 }
 
 function loadCharts() {
+  loadHistoryCharts();
+  loadEndgameCharts();
+}
+
+/** Comparação entre builds. A versão Flask pergunta ao servidor; a
+ *  estática calcula no próprio navegador (ver web_src/standalone.js). */
+async function buildComparison() {
+  return await api('/api/compare');
+}
+
+function loadHistoryCharts() {
   const empty = document.getElementById('charts-empty');
   const grid  = document.getElementById('charts-grid');
 
@@ -561,6 +665,479 @@ function loadCharts() {
       },
       options: opts,
     });
+  });
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Análise de end-game
+//  Tudo aqui sai das fórmulas do jogo (ver docs/BUILDS-ENDGAME.md).
+//  As constantes vêm de tools/gamedata_js.py, iguais nas duas versões.
+// ─────────────────────────────────────────────────────────────
+
+/** Paleta dos gráficos de end-game, cíclica. */
+function egColor(i) {
+  const palette = ['#4f86f7', '#f0b429', '#9b72f7', '#2dd4bf',
+                   '#f04b4b', '#34d399', '#e879a8', '#8b909e'];
+  return palette[((i % palette.length) + palette.length) % palette.length];
+}
+
+/** Opções comuns dos gráficos de end-game. */
+function egBase(over) {
+  const axis = {
+    ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+    grid: { color: 'rgba(255,255,255,0.04)' },
+  };
+  const base = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 350 },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        display: true, position: 'bottom',
+        labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                  font: { size: 10 }, padding: 9, usePointStyle: true },
+      },
+      tooltip: {
+        backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+      },
+    },
+    scales: { x: JSON.parse(JSON.stringify(axis)), y: JSON.parse(JSON.stringify(axis)) },
+  };
+  return Object.assign(base, over || {});
+}
+
+function egDraw(id, config) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id]?.destroy();
+  chartInstances[id] = new Chart(ctx, config);
+}
+
+/** Expoente de DPS da build: d log10(DPS) / d log10(HS).
+ *
+ *  Cada ancient de custo triangular chega ao nível ``10^(coef·log10 HS)``,
+ *  e o bônus dele é proporcional ao nível — logo contribui ``coef``.
+ *  Morgulis custa 1 HS por nível, então o nível é linear nas HS e ele
+ *  contribui 1. Somando dá o expoente da build.
+ *
+ *  Ressalva: builds que listam mais ancients ganham expoente maior, mas
+ *  só realizam isso se você usar as duas fontes de dano (idle e clique).
+ */
+function dpsExponent(buildId) {
+  const b = (typeof BUILDS !== 'undefined' && BUILDS[buildId]) || null;
+  if (!b) return 3.9;
+  let e = 1;                                   // Morgulis
+  Object.values(b.oom).forEach(c => { e += c; });
+  return e;
+}
+
+/** Zonas ganhas por cada ×10 de Hero Souls. */
+function zonesPerDecade(buildId) {
+  return dpsExponent(buildId) / Math.log10(HP_RATIO);
+}
+
+/** log10 das Hero Souls necessárias para a zona ``z``.
+ *
+ *  Calibrado pelo seu save: a curva passa pelo seu par (HZE, HS) atual.
+ *  A vida do monstro cresce 1,545× por zona, então o DPS exigido cresce
+ *  com ``1,545^Δzona`` e as Hero Souls com a raiz ``1/expoente`` disso.
+ */
+function logHsForZone(z, refZone, refLogHs, buildId) {
+  return refLogHs + (z - refZone) * Math.log10(HP_RATIO) / dpsExponent(buildId);
+}
+
+/** Penalidades acumuladas na zona ``z`` (a cada 500 zonas, cumulativas). */
+function penaltyAt(z) {
+  const steps = Math.floor(Math.max(0, z) / PENALTY_STEP);
+  return {
+    monsters: 10 + PEN_MONSTERS * steps,
+    bossHp: 10 + PEN_BOSS_HP * steps,
+    primal: Math.max(PRIMAL_FLOOR, 25 - PEN_PRIMAL * steps),
+    timer: Math.max(TIMER_FLOOR, BOSS_TIMER_BASE - PEN_TIMER * steps),
+  };
+}
+
+/** Nível que ``as`` Ancient Souls compram em um outsider. */
+function outsiderLevelFor(oid, as) {
+  if (as <= 0) return 0;
+  if ((OUTSIDER_LINEAR_COST || []).indexOf(Number(oid)) >= 0) return Math.floor(as);
+  return Math.floor((Math.sqrt(1 + 8 * as) - 1) / 2);
+}
+
+/** Multiplicador do efeito de um outsider depois de ``as`` Ancient Souls.
+ *  Coeficientes da wiki; serve para ver quem satura e quem não satura.
+ */
+function outsiderEffect(oid, as) {
+  const n = outsiderLevelFor(oid, as);
+  switch (Number(oid)) {
+    case 2:  return 1 / Math.pow(0.95, Math.min(150, n));  // Chor'gorloth
+    case 3:  return 1 + n;                                  // Phandoryss
+    case 5:  return 1 + 10 * n * n;                         // Ponyboy
+    case 6:  return 1 + 0.125 * n;                          // Borb
+    case 7:  return 1 + 0.50 * n;                           // Rhageist
+    case 8:  return 1 + 0.50 * n;                           // K'Ariqua
+    case 9:  return 1 + 0.75 * n;                           // Orphalas
+    case 10: return 1 + 0.25 * n;                           // Sen-Akhan
+    default: return 1;
+  }
+}
+
+/** Custo cumulativo de um ancient, pelos quatro modelos do jogo. */
+function ancientCostModel(model, n) {
+  if (n <= 0) return 0;
+  if (model === 'morgulis') return n - 1;
+  if (model === 'exponencial') return Math.pow(2, n + 1) - 4;
+  if (model === 'potencia') {
+    const r = Math.sqrt(n);
+    return Math.max(0, 0.4 * n * n * r + 0.5 * n * r + 0.125 * r - 1.025);
+  }
+  return n * (n + 1) / 2 - 1;
+}
+
+async function loadEndgameCharts() {
+  const grid = document.getElementById('endgame-grid');
+  if (!grid || typeof Chart === 'undefined' || typeof BUILDS === 'undefined') return;
+
+  const hze = Math.max(1, parseFloat(SAVE_DATA.highestZone) || 0);
+  const hs = parseFloat(SAVE_DATA.heroSouls) || 0;
+  const spent = parseFloat(SAVE_DATA.heroSoulsSpent) || 0;
+  const logHs = Math.log10(Math.max(10, hs + spent));
+  const as = parseFloat(SAVE_DATA.ancientSouls) || 0;
+  const build = currentPlaystyle;
+
+  const info = document.getElementById('endgame-info');
+  if (info) {
+    const br = n => n.toFixed(1).replace('.', ',');
+    info.textContent = `HZE ${hze.toLocaleString('pt-BR')} · expoente de DPS `
+      + br(dpsExponent(build)) + ` · ${br(zonesPerDecade(build))} zonas por ×10 HS`;
+  }
+
+  egProjection(hze, logHs, build);
+  egPenalties(hze);
+  egTranscendentPower(as);
+  egSaturation(as);
+  egCostModels();
+  egAllocation();
+  await egBuildComparison();
+}
+
+/** 1) Hero Souls e Ancient Souls necessárias para cada zona. */
+function egProjection(hze, logHs, build) {
+  const from = hze;
+  const to = Math.max(ZONE_SOFT_CAP * 1.05, hze * 1.5);
+  const zones = [];
+  for (let i = 0; i <= 40; i++) zones.push(Math.round(from + (to - from) * i / 40));
+
+  const hsLine = zones.map(z => logHsForZone(z, hze, logHs, build));
+  // Borb precisa de HZE/5.000 níveis, a n(n+1)/2 AS.
+  const asLine = zones.map(z => {
+    const n = Math.floor(z / ZONES_PER_BORB_LEVEL);
+    return Math.log10(Math.max(1, n * (n + 1) / 2));
+  });
+
+  // Marcadores: onde você está hoje e onde fica o soft cap.
+  const nearest = target => {
+    let best = 0;
+    zones.forEach((z, i) => {
+      if (Math.abs(z - target) < Math.abs(zones[best] - target)) best = i;
+    });
+    return best;
+  };
+  const iCap = nearest(ZONE_SOFT_CAP);
+  const capPoint = zones.map((_, i) => (i === iCap ? hsLine[iCap] : null));
+  const herePoint = zones.map((_, i) => (i === 0 ? hsLine[0] : null));
+
+  egDraw('chart-proj', {
+    type: 'line',
+    data: {
+      labels: zones.map(z => z >= 1e6 ? (z / 1e6).toFixed(2) + ' M' : Math.round(z / 1000) + ' k'),
+      datasets: [
+        { label: 'Hero Souls necessárias (log₁₀)', data: hsLine,
+          borderColor: egColor(1), backgroundColor: egColor(1) + '18',
+          borderWidth: 2, pointRadius: 0, tension: 0.1, fill: true, yAxisID: 'y' },
+        { label: 'Ancient Souls para o Borb ideal (log₁₀)', data: asLine,
+          borderColor: egColor(3), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+        { label: 'você está aqui', data: herePoint,
+          borderColor: egColor(5), backgroundColor: egColor(5),
+          pointRadius: 5, showLine: false, yAxisID: 'y' },
+        { label: 'soft cap (5.460.000)', data: capPoint,
+          borderColor: egColor(4), backgroundColor: egColor(4),
+          pointRadius: 6, pointStyle: 'rectRot', showLine: false, yAxisID: 'y' },
+      ],
+    },
+    options: egBase({
+      plugins: {
+        legend: { display: true, position: 'bottom',
+                  labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                            font: { size: 10 }, padding: 9, usePointStyle: true } },
+        tooltip: {
+          backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+          callbacks: {
+            title: c => 'zona ' + zones[c[0].dataIndex].toLocaleString('pt-BR'),
+            label: c => ` ${c.dataset.label}: 10^${Math.round(c.parsed.y).toLocaleString('pt-BR')}`,
+          },
+        },
+      },
+      scales: {
+        x: { title: { display: true, text: 'zona', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 9 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { position: 'left',
+             title: { display: true, text: 'Hero Souls, log₁₀', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', min: 0,
+              title: { display: true, text: 'Ancient Souls, log₁₀', color: '#555b6e', font: { size: 10 } },
+              ticks: { color: '#555b6e', font: { size: 10 } }, grid: { display: false } },
+      },
+    }),
+  });
+}
+
+/** 2) O que o jogo acrescenta a cada 500 zonas. */
+function egPenalties(hze) {
+  const to = Math.max(20000, hze);
+  const zones = [];
+  for (let i = 0; i <= 40; i++) zones.push(Math.round(to * i / 40));
+  const pen = zones.map(penaltyAt);
+
+  egDraw('chart-penalty', {
+    type: 'line',
+    data: {
+      labels: zones.map(z => z >= 1e6 ? (z / 1e6).toFixed(1) + ' M' : Math.round(z / 1000) + ' k'),
+      datasets: [
+        { label: 'monstros por zona', data: pen.map(p => p.monsters),
+          borderColor: egColor(0), borderWidth: 2, pointRadius: 0, tension: 0.1, yAxisID: 'y' },
+        { label: 'vida do boss (em monstros)', data: pen.map(p => p.bossHp),
+          borderColor: egColor(2), borderWidth: 2, pointRadius: 0, tension: 0.1, yAxisID: 'y' },
+        { label: 'chance de primal (%)', data: pen.map(p => p.primal),
+          borderColor: egColor(1), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+        { label: 'tempo de boss (s)', data: pen.map(p => p.timer),
+          borderColor: egColor(4), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+      ],
+    },
+    options: egBase({
+      scales: {
+        x: { ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { position: 'left', type: 'logarithmic',
+             title: { display: true, text: 'monstros', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', min: 0,
+              title: { display: true, text: '% e segundos', color: '#555b6e', font: { size: 10 } },
+              ticks: { color: '#555b6e', font: { size: 10 } }, grid: { display: false } },
+      },
+    }),
+  });
+}
+
+/** 3) Transcendent Power = 25 − 23·e^(−0,0003·AS). */
+function egTranscendentPower(as) {
+  const xs = [];
+  for (let i = 0; i <= 40; i++) xs.push(Math.round(40000 * i / 40));
+  const curve = xs.map(a => TP_MAX - 23 * Math.exp(-0.0003 * a));
+  const here = xs.map(a => (Math.abs(a - as) <= 500 ? TP_MAX - 23 * Math.exp(-0.0003 * as) : null));
+
+  egDraw('chart-tp', {
+    type: 'line',
+    data: {
+      labels: xs.map(a => (a / 1000) + ' k'),
+      datasets: [
+        { label: 'Transcendent Power (%)', data: curve,
+          borderColor: egColor(3), backgroundColor: egColor(3) + '20',
+          borderWidth: 2, pointRadius: 0, tension: 0.3, fill: true },
+        { label: 'você', data: here, borderColor: egColor(1),
+          backgroundColor: egColor(1), pointRadius: 5, showLine: false },
+        { label: 'teto (25%)', data: xs.map(() => TP_MAX),
+          borderColor: egColor(7), borderWidth: 1, borderDash: [3, 3],
+          pointRadius: 0, fill: false },
+      ],
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'Ancient Souls', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { min: 0, max: 27, ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+/** 4) Quem satura e quem não satura conforme as AS entram. */
+function egSaturation(as) {
+  const xs = [];
+  for (let i = 0; i <= 36; i++) xs.push(Math.pow(10, 1 + i / 36 * 6));   // 10 … 1e7 AS
+  const who = [
+    [5,  'Ponyboy — linear nas AS'],
+    [3,  'Phandoryss — linear'],
+    [8,  "K'Ariqua — raiz, sem teto"],
+    [9,  'Orphalas — raiz, sem teto'],
+    [6,  'Borb — raiz, sem teto'],
+    [2,  "Chor'gorloth — satura no 150"],
+    [7,  'Rhageist — basta nível 10'],
+  ];
+
+  egDraw('chart-marginal', {
+    type: 'line',
+    data: {
+      labels: xs.map(a => '1e' + Math.log10(a).toFixed(1)),
+      datasets: who.map(([oid, label], i) => ({
+        label,
+        data: xs.map(a => outsiderEffect(oid, a)),
+        borderColor: egColor(i),
+        borderWidth: 2, pointRadius: 0, tension: 0.1,
+      })),
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'Ancient Souls investidas', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 7 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { type: 'logarithmic',
+             title: { display: true, text: 'multiplicador do efeito', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+/** 5) Os quatro modelos de custo de ancient. */
+function egCostModels() {
+  const xs = [];
+  for (let n = 1; n <= 60; n++) xs.push(n);
+  const models = [
+    ['morgulis',    'Morgulis — n − 1'],
+    ['triangular',  'Triangular — n(n+1)/2 − 1'],
+    ['potencia',    'Potência — 0,4·n^2,5 + …'],
+    ['exponencial', 'Exponencial — 2^(n+1) − 4'],
+  ];
+
+  egDraw('chart-costs', {
+    type: 'line',
+    data: {
+      labels: xs,
+      datasets: models.map(([m, label], i) => ({
+        label,
+        data: xs.map(n => Math.max(1, ancientCostModel(m, n))),
+        borderColor: egColor(i), borderWidth: 2, pointRadius: 0, tension: 0.1,
+      })),
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'nível', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 10 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { type: 'logarithmic',
+             title: { display: true, text: 'Hero Souls acumuladas', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+/** 6) Divisão das Hero Souls no plano atual. */
+function egAllocation() {
+  const ctx = document.getElementById('chart-alloc');
+  if (!ctx) return;
+  const rows = (lastPlan && lastPlan.ancients && lastPlan.ancients.recommendations) || [];
+  const inPlan = rows.filter(r => r.in_plan && r.cost > 0);
+  if (!inPlan.length) {
+    chartInstances['chart-alloc']?.destroy();
+    delete chartInstances['chart-alloc'];
+    const parent = ctx.parentElement;
+    if (parent) {
+      parent.innerHTML = '<div class="empty-state" style="padding:20px;font-size:11.5px">'
+        + 'Abra o Otimizador para calcular o plano — a divisão aparece aqui.</div>';
+    }
+    return;
+  }
+
+  const total = inPlan.reduce((sum, r) => sum + r.cost, 0) || 1;
+  const sorted = inPlan.slice().sort((a, b) => b.cost - a.cost);
+  const top = sorted.slice(0, 7);
+  const rest = sorted.slice(7).reduce((sum, r) => sum + r.cost, 0);
+  const labels = top.map(r => r.name.split(',')[0]);
+  const values = top.map(r => 100 * r.cost / total);
+  if (rest > 0) { labels.push('outros'); values.push(100 * rest / total); }
+
+  egDraw('chart-alloc', {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: labels.map((_, i) => egColor(i)),
+        borderColor: '#1a1d26', borderWidth: 2,
+      }],
+    },
+    options: egBase({
+      cutout: '58%',
+      scales: {},
+      plugins: {
+        legend: { display: true, position: 'right',
+                  labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                            font: { size: 10 }, padding: 7, usePointStyle: true } },
+        tooltip: {
+          backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+          callbacks: { label: c => ` ${c.label}: ${c.parsed.toFixed(1)}% das Hero Souls` },
+        },
+      },
+    }),
+  });
+}
+
+/** 7) O mesmo orçamento, dividido por cada build. */
+async function egBuildComparison() {
+  let data = null;
+  try { data = await buildComparison(); } catch (err) { data = null; }
+  if (!data || !data.builds || !data.builds.length) return;
+
+  const metrics = [
+    ['Morgulis (% das HS)', b => 100 * (b.ancient_costs[16] || 0) / Math.max(1, b.total_hs)],
+    ['Bubos (nível)',       b => b.ancients[18] || 0],
+    ['Borb (nível)',        b => b.outsiders[6] || 0],
+    ["K'Ariqua (nível)",    b => b.outsiders[8] || 0],
+    ['Ponyboy (nível)',     b => b.outsiders[5] || 0],
+    ['Orphalas (nível)',    b => b.outsiders[9] || 0],
+  ];
+
+  // Cada eixo tem unidade própria, então vira % da melhor build naquele eixo.
+  const datasets = data.builds.map((b, i) => ({
+    label: b.short + (b.experimental ? ' ·' : ''),
+    data: metrics.map(([, pick]) => {
+      const best = Math.max(...data.builds.map(x => pick(x)));
+      return best > 0 ? 100 * pick(b) / best : 0;
+    }),
+    backgroundColor: egColor(i) + 'cc',
+    borderColor: egColor(i),
+    borderWidth: 1,
+  }));
+
+  egDraw('chart-builds', {
+    type: 'bar',
+    data: { labels: metrics.map(([name]) => name), datasets },
+    options: egBase({
+      scales: {
+        x: { ticks: { color: '#555b6e', font: { size: 9 }, maxRotation: 40, minRotation: 0 },
+             grid: { display: false } },
+        y: { min: 0, max: 105,
+             title: { display: true, text: '% da melhor build no eixo', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
   });
 }
 
@@ -706,6 +1283,8 @@ function renderAll() {
   renderHeroes();
   renderAncients();
   renderOutsiders();
+  fillBuildSelect();
+  renderBuildGuide();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

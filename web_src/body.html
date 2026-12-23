@@ -206,7 +206,7 @@
           <thead>
             <tr>
               <th style="width:48px">ID</th>
-              <th>Nome</th>
+              <th style="min-width:180px">Nome</th>
               <th style="width:90px">Nível</th>
               <th style="width:120px">HS gastos</th>
               <th>Efeito</th>
@@ -229,7 +229,7 @@
           <thead>
             <tr>
               <th style="width:48px">ID</th>
-              <th>Nome</th>
+              <th style="min-width:180px">Nome</th>
               <th style="width:90px">Nível</th>
               <th style="width:110px">AS gastas</th>
               <th>Efeito</th>
@@ -247,15 +247,16 @@
         <div>
           <div class="section-title">O que subir agora</div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">
-            Recomendações calculadas a partir do seu save e do estilo de jogo
+            Recomendações calculadas a partir do seu save e da build escolhida
           </div>
         </div>
-        <div class="playstyle-tabs">
-          <div class="playstyle-tab active" data-ps="idle"   onclick="setPlaystyle('idle', this)">Idle</div>
-          <div class="playstyle-tab" data-ps="hybrid" onclick="setPlaystyle('hybrid', this)">Híbrido</div>
-          <div class="playstyle-tab" data-ps="active" onclick="setPlaystyle('active', this)">Active</div>
+        <div class="build-picker">
+          <label class="build-picker-label" for="build-select">Build</label>
+          <select id="build-select" class="build-select" onchange="setBuild(this.value)"></select>
         </div>
       </div>
+
+      <div id="build-guide"></div>
 
       <div class="optimizer-results" id="optimizer-results">
         <div class="empty-state">Carregando recomendações…</div>
@@ -299,6 +300,62 @@
           <div class="chart-card-title">Níveis de herói</div>
           <div class="chart-card-label">Soma dos níveis e transcensões</div>
           <div class="chart-canvas-wrap"><canvas id="chart-trans"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:26px">
+        <div class="section-title">Análise de end-game</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="endgame-info"></span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin:-6px 0 14px">
+        Calculado a partir das fórmulas do jogo e do seu save — não depende de histórico.
+        As linhas tracejadas marcam onde você está hoje.
+      </div>
+      <div class="charts-grid" id="endgame-grid">
+        <div class="chart-card chart-card-wide">
+          <div class="chart-card-title">O preço de cada zona</div>
+          <div class="chart-card-label">
+            Hero Souls e Ancient Souls necessárias, até o soft cap de 5.460.000
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-proj"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">O mesmo orçamento, build a build</div>
+          <div class="chart-card-label">
+            O que cada build faz de diferente com as suas HS e AS de hoje
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-builds"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Saturação dos outsiders</div>
+          <div class="chart-card-label">
+            Quem trava e quem continua rendendo conforme as AS entram
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-marginal"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Transcendent Power</div>
+          <div class="chart-card-label">25 − 23·e^(−0,0003·AS), teto em 25%</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-tp"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Penalidades por zona</div>
+          <div class="chart-card-label">
+            O que o jogo acrescenta a cada 500 zonas
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-penalty"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Para onde vão os Hero Souls</div>
+          <div class="chart-card-label">Divisão do plano atual, em % do total</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-alloc"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Custo por nível de ancient</div>
+          <div class="chart-card-label">
+            Os quatro modelos do jogo, em escala logarítmica
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-costs"></canvas></div>
         </div>
       </div>
     </div>

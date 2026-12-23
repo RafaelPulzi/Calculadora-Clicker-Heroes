@@ -108,7 +108,69 @@ def test_bulk_edit_resyncs_hero_soul_budget(client):
     data = decode_save_string(client.get("/export/clipboard").get_json()["encoded"])
     ancients = data["ancients"]["ancients"]
 
-    # Siyalatas (id 5) tem custo triangular: 100 → 100*101/2 = 5050 HS.
-    assert float(ancients["5"]["spentHeroSouls"]) == 5050
+    # Siyalatas (id 5) tem custo triangular: nível 100 → 100*101/2 - 1 = 5049 HS,
+    # mais o custo de invocação (2 HS, foi o segundo ancient invocado).
+    assert float(ancients["5"]["spentHeroSouls"]) == 5051
     spent = sum(float(a["spentHeroSouls"]) for a in ancients.values())
     assert float(data["heroSouls"]) + spent == pytest.approx(334490.0)
+
+
+def test_reloading_the_dashboard_keeps_edits(client):
+    """Recarregar a página não pode desfazer o que foi editado.
+
+    O dashboard redecodifica o save do jogo a cada visita; se fizer isso
+    sem olhar a data do arquivo, qualquer F5 apaga as edições.
+    """
+    client.post("/edit/ancient", json={"id": 5, "level": 77})
+    assert client.get("/").status_code == 200
+
+    level = next(a["level"] for a in client.get("/api/save").get_json()["ancients"]
+                 if a["id"] == 5)
+    assert level == 77
+
+
+def test_null_big_numbers_do_not_leak_into_the_view(client):
+    """``heroSoulsSpent`` vem como ``null`` em saves reais."""
+    from app.routes.parsing import parse_stats
+
+    stats = parse_stats({"heroSoulsSpent": None, "gold": None, "heroSouls": None})
+    assert stats["heroSoulsSpent"] == "0"
+    assert stats["gold"] == "0"
+    assert stats["heroSouls"] == "0"
+
+
+def test_builds_endpoint_lists_every_build_with_its_steps(client):
+    payload = client.get("/api/builds").get_json()
+    from app.data.builds import BUILD_ORDER
+
+    assert [b["id"] for b in payload["builds"]] == list(BUILD_ORDER)
+    assert payload["default"] == "idle"
+    for build in payload["builds"]:
+        assert build["steps"], f"{build['id']} não explica como construir"
+
+
+def test_optimize_accepts_the_new_build_names(client):
+    payload = client.get("/api/optimize?build=fronteira").get_json()
+    assert payload["ancients"]["build"] == "fronteira"
+    assert payload["ancients"]["experimental"] is True
+
+
+def test_optimize_still_accepts_the_legacy_playstyle_parameter(client):
+    payload = client.get("/api/optimize?playstyle=active").get_json()
+    assert payload["ancients"]["build"] == "active"
+
+
+def test_optimize_rejects_a_build_that_does_not_exist(client):
+    response = client.get("/api/optimize?build=inventada")
+    assert response.status_code == 400
+    assert "builds" in response.get_json()
+
+
+def test_compare_endpoint_fits_every_build_in_the_same_budget(client):
+    payload = client.get("/api/compare").get_json()
+    from app.data.builds import BUILD_ORDER
+
+    assert [b["id"] for b in payload["builds"]] == list(BUILD_ORDER)
+    for build in payload["builds"]:
+        assert sum(build["outsider_costs"].values()) <= build["total_as"]
+        assert build["plan_cost"] <= build["total_hs"]

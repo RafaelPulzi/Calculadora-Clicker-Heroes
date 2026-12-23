@@ -4,7 +4,7 @@ import logging
 
 from flask import Blueprint, jsonify, request
 
-from app.calculators.ancient_calc import ancient_cost
+from app.calculators.ancient_calc import ancient_cost, ancient_summon_cost
 from app.calculators.outsider_calc import outsider_cost
 from app.routes.parsing import build_view_model
 from app.services.save_manager import load_current_save, save_current
@@ -79,25 +79,40 @@ def _resync_ancients(data: dict) -> dict:
 
     Mesma ideia dos outsiders: o total ganho (livres + gastos) não muda,
     só a divisão entre o que está no banco e o que está investido.
+
+    ``spentHeroSouls`` de um ancient é ``custo de invocação + custo
+    cumulativo dos níveis``. O custo de invocação depende da ordem em que
+    o ancient foi invocado (1, 2, 4, 8, 16, 35 … HS), por isso ele é lido
+    do save — e não recalculado — a partir do que já estava gravado.
     """
     collection = (data.get("ancients") or {}).get("ancients") or {}
-    old_spent = sum(
-        to_float(entry.get("spentHeroSouls"), 0.0)
-        for entry in collection.values() if isinstance(entry, dict)
+    entries = [(key, entry) for key, entry in collection.items()
+               if isinstance(entry, dict)]
+
+    # Ordem de invocação: o save guarda ``purchaseTime``; quando todos têm
+    # o mesmo carimbo (save importado de uma vez), o desempate é pelo ID,
+    # que é a ordem em que o jogo grava os custos 1, 2, 4, 8, 16, 35…
+    order = sorted(
+        entries,
+        key=lambda kv: (to_float(kv[1].get("purchaseTime"), 0.0),
+                        _entity_id(kv[0], kv[1])),
     )
+    summon_of = {key: ancient_summon_cost(position)
+                 for position, (key, _entry) in enumerate(order, start=1)}
+
+    old_spent = sum(to_float(entry.get("spentHeroSouls"), 0.0)
+                    for _key, entry in entries)
     earned = to_float(data.get("heroSouls"), 0.0) + old_spent
 
     total_spent = 0.0
-    for key, entry in collection.items():
-        if not isinstance(entry, dict):
-            continue
+    for key, entry in entries:
         level = int(to_float(entry.get("level", 0)))
-        cost = ancient_cost(_entity_id(key, entry), level)
+        cost = ancient_cost(_entity_id(key, entry), level) + summon_of[key]
         entry["spentHeroSouls"] = _hs_text(cost)
         total_spent += cost
 
     data["heroSouls"] = _hs_text(max(0.0, earned - total_spent))
-    if "heroSoulsSpent" in data:
+    if data.get("heroSoulsSpent") is not None:
         data["heroSoulsSpent"] = _hs_text(total_spent)
     return {"spent": total_spent, "available": to_float(data["heroSouls"]),
             "budget": earned, "over_budget": total_spent > earned}
@@ -137,6 +152,11 @@ def update_stats():
 
     if not changed:
         return jsonify({"ok": False, "error": "Nada para atualizar."}), 400
+
+    # Mexer no total de Ancient Souls muda o saldo livre; refaz a conta para
+    # o jogo não recusar (ou presentear) AS na importação.
+    if "ancientSoulsTotal" in changed:
+        _resync_outsiders(data)
 
     save_current(data)
     logger.info("Stats atualizados: %s", ", ".join(changed))
