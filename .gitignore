@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Node
+node_modules/
+package-lock.json
+
+# Dados locais de save (nunca versionar saves pessoais)
+game_saves/
+decoded_saves/
+exported_saves/
+save_history/
+static/graphs/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Editor e calculadora de save do Clicker Heroes: veja heróis, ancients e outsiders e descubra o que subir conforme o seu estilo de jogo. Roda inteiro no navegador.">
+<title>Calculadora Clicker Heroes</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9876;</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js" defer></script>
+<style>
+
+:root {
+  --bg-deep:    #0a0c10;
+  --bg-panel:   #111318;
+  --bg-surface: #161920;
+  --bg-card:    #1a1d26;
+  --bg-card-hover: #1e2230;
+  --border:     rgba(255,255,255,0.07);
+  --border-bright: rgba(255,255,255,0.13);
+  --text-primary:   #e8eaf0;
+  --text-secondary: #8b909e;
+  --text-muted:     #555b6e;
+  --gold:    #f0b429;
+  --gold-dim: rgba(240,180,41,0.15);
+  --gold-glow: rgba(240,180,41,0.08);
+  --blue:    #4f86f7;
+  --blue-dim: rgba(79,134,247,0.12);
+  --purple:  #9b72f7;
+  --purple-dim: rgba(155,114,247,0.12);
+  --teal:    #2dd4bf;
+  --teal-dim: rgba(45,212,191,0.12);
+  --red:     #f04b4b;
+  --red-dim: rgba(240,75,75,0.12);
+  --green:   #34d399;
+  --green-dim: rgba(52,211,153,0.12);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --transition: 0.18s cubic-bezier(0.4,0,0.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-display);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ─── LAYOUT ─────────────────────────────────────────────── */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+/* ─── SIDEBAR ─────────────────────────────────────────────── */
+
+.sidebar {
+  grid-row: 1 / -1;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-logo .logo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: var(--gold-glow);
+  border: 1px solid rgba(240,180,41,0.2);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 10px;
+}
+
+.sidebar-logo h1 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.sidebar-logo p {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  font-family: var(--font-mono);
+}
+
+.sidebar-nav {
+  padding: 12px 10px;
+  flex: 1;
+}
+
+.nav-section-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 10px 4px;
+  margin-top: 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  user-select: none;
+  border: 1px solid transparent;
+  margin-bottom: 1px;
+}
+
+.nav-item:hover {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: var(--border-bright);
+}
+
+.nav-item .nav-icon {
+  width: 16px;
+  height: 16px;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.nav-item.active .nav-icon { opacity: 1; }
+
+.nav-badge {
+  margin-left: auto;
+  background: var(--gold-dim);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+}
+
+.sidebar-footer {
+  padding: 16px 16px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.save-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.save-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px var(--green-dim);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ─── TOPBAR ─────────────────────────────────────────────── */
+
+.topbar {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.topbar-subtitle {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ─── BUTTONS ─────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  border: 1px solid var(--border-bright);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.btn:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: rgba(255,255,255,0.2);
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-gold {
+  background: var(--gold-dim);
+  color: var(--gold);
+  border-color: rgba(240,180,41,0.25);
+}
+
+.btn-gold:hover {
+  background: rgba(240,180,41,0.22);
+  color: var(--gold);
+}
+
+.btn-blue {
+  background: var(--blue-dim);
+  color: var(--blue);
+  border-color: rgba(79,134,247,0.25);
+}
+
+.btn-blue:hover {
+  background: rgba(79,134,247,0.20);
+  color: var(--blue);
+}
+
+.btn-green {
+  background: var(--green-dim);
+  color: var(--green);
+  border-color: rgba(52,211,153,0.25);
+}
+
+.btn-green:hover {
+  background: rgba(52,211,153,0.20);
+  color: var(--green);
+}
+
+.btn-purple {
+  background: var(--purple-dim);
+  color: var(--purple);
+  border-color: rgba(155,114,247,0.25);
+}
+
+.btn-purple:hover {
+  background: rgba(155,114,247,0.20);
+  color: var(--purple);
+}
+
+/* ─── MAIN CONTENT ─────────────────────────────────────────── */
+
+.main {
+  overflow: hidden;
+}
+
+.tab-panel {
+  display: none;
+  padding: 28px;
+  animation: fadeIn 0.2s ease;
+}
+
+.tab-panel.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── STAT CARDS ─────────────────────────────────────────── */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-color, var(--gold));
+  opacity: 0.6;
+}
+
+.stat-card:hover {
+  border-color: var(--border-bright);
+}
+
+.stat-card--zone   { --accent-color: var(--blue); }
+.stat-card--gold   { --accent-color: var(--gold); }
+.stat-card--hs     { --accent-color: var(--purple); }
+.stat-card--as     { --accent-color: var(--teal); }
+.stat-card--trans  { --accent-color: var(--green); }
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ─── SECTION HEADERS ─────────────────────────────────────── */
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.section-divider {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── HERO GRID ─────────────────────────────────────────── */
+
+.heroes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.hero-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all var(--transition);
+}
+
+.hero-card:hover {
+  border-color: var(--border-bright);
+  background: var(--bg-card-hover);
+}
+
+.hero-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.hero-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-info { flex: 1; min-width: 0; }
+
+.hero-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.hero-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.hero-level-badge {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid rgba(240,180,41,0.15);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+.hero-edit-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+
+.hero-edit-btn:hover {
+  background: var(--bg-card);
+  border-color: var(--border-bright);
+  color: var(--text-primary);
+}
+
+/* ─── DATA TABLE ─────────────────────────────────────────── */
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table td {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+
+.data-table tr:hover td { background: var(--bg-surface); }
+
+.data-table .mono { font-family: var(--font-mono); font-size: 12px; }
+
+/* ─── TABLE WRAPPER ─────────────────────────────────────── */
+
+.table-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* ─── EDITOR FORM ─────────────────────────────────────────── */
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.field-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.field-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.field-input {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.field-input:focus {
+  border-color: rgba(255,255,255,0.25);
+}
+
+.field-hint {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  font-family: var(--font-mono);
+}
+
+/* ─── OPTIMIZER ─────────────────────────────────────────── */
+
+.optimizer-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.playstyle-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+
+.playstyle-tab {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all var(--transition);
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+}
+
+.playstyle-tab.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-bright);
+}
+
+.optimizer-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+
+.optimizer-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.optimizer-card-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.optimizer-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.optimizer-row {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  font-size: 12px;
+}
+
+.optimizer-row:last-child { border-bottom: none; }
+
+.optimizer-name {
+  flex: 1;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.optimizer-current {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.optimizer-arrow { color: var(--text-muted); }
+
+.optimizer-target {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.optimizer-delta {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+}
+
+.delta-up   { background: var(--green-dim); color: var(--green); }
+.delta-same { background: var(--bg-surface); color: var(--text-muted); }
+.delta-down { background: var(--red-dim); color: var(--red); }
+
+/* ─── CHARTS ─────────────────────────────────────────────── */
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+
+.chart-card-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.chart-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  height: 180px;
+}
+
+/* ─── TOAST ─────────────────────────────────────────────── */
+
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--bg-card);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--text-primary);
+  max-width: 320px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.25s ease;
+  pointer-events: auto;
+  font-family: var(--font-mono);
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error   { border-left: 3px solid var(--red); }
+.toast.info    { border-left: 3px solid var(--blue); }
+
+/* ─── INLINE EDIT ─────────────────────────────────────────── */
+
+.inline-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-edit input {
+  width: 80px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  outline: none;
+}
+
+.inline-edit input:focus { border-color: var(--border-bright); }
+
+.inline-edit .apply-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--green-dim);
+  border: 1px solid rgba(52,211,153,0.2);
+  color: var(--green);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  transition: all var(--transition);
+}
+
+.inline-edit .apply-btn:hover { background: rgba(52,211,153,0.2); }
+
+/* ─── EMPTY STATE ─────────────────────────────────────────── */
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.empty-state .empty-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+
+/* ─── PROGRESS BAR ─────────────────────────────────────────── */
+
+.progress-bar {
+  height: 3px;
+  background: var(--bg-surface);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--gold);
+  transition: width 0.6s ease;
+}
+
+/* ─── CLIPBOARD MODAL ─────────────────────────────────────── */
+
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-xl);
+  padding: 28px;
+  max-width: 480px;
+  width: 90%;
+  animation: modalIn 0.2s ease;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.modal-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.6;
+}
+
+.modal-code {
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  max-height: 100px;
+  overflow: hidden;
+  word-break: break-all;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.modal-code::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 30px;
+  background: linear-gradient(transparent, var(--bg-deep));
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* ─── SCROLLBAR ─────────────────────────────────────────── */
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-bright);
+  border-radius: 3px;
+}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+  }
+  .sidebar {
+    grid-row: auto;
+    height: auto;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .sidebar-logo { border-right: 1px solid var(--border); }
+  .sidebar-nav { display: flex; flex-wrap: wrap; padding: 6px; }
+  .nav-section-label { display: none; }
+  .heroes-grid { grid-template-columns: 1fr; }
+}
+
+/* ─── HISTORY TIMELINE ─────────────────────────────────────── */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 16px;
+  padding-bottom: 16px;
+  position: relative;
+}
+
+.timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 32px;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.timeline-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  margin-top: 14px;
+  flex-shrink: 0;
+  margin-left: 12px;
+  margin-right: 4px;
+  box-shadow: 0 0 0 3px var(--gold-glow);
+}
+
+.timeline-content {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+}
+
+.timeline-ts {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.timeline-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tstat {
+  font-size: 11px;
+}
+
+.tstat-label { color: var(--text-muted); }
+.tstat-val { font-weight: 700; color: var(--text-primary); font-family: var(--font-mono); }
+
+/* ─── VALIDATION ─────────────────────────────────────────── */
+
+.validation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.validation-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+
+.v-icon {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+.v-ok   { background: var(--green-dim); color: var(--green); }
+.v-err  { background: var(--red-dim); color: var(--red); }
+.v-warn { background: var(--gold-dim); color: var(--gold); }
+
+
+/* ═══════════════════════════════════════════════════════════
+   v1 — acabamento, estados vazios e responsividade
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── Barra superior pegajosa + botão de menu ─────────────── */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+  background: rgba(17, 19, 24, 0.88);
+}
+
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.menu-btn:hover { color: var(--text-primary); border-color: var(--border-bright); }
+
+.topbar-left { display: flex; align-items: center; min-width: 0; }
+
+/* ─── Faixa de aviso ──────────────────────────────────────── */
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(240, 180, 41, 0.28);
+  background: var(--gold-dim);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.banner.banner--error {
+  border-color: rgba(240, 75, 75, 0.3);
+  background: var(--red-dim);
+}
+
+.banner-icon { flex-shrink: 0; margin-top: 2px; color: var(--gold); }
+.banner--error .banner-icon { color: var(--red); }
+.banner code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ─── Cartões de stat extras ──────────────────────────────── */
+
+.stat-card--rubies::before { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-card--gilds::before  { background: linear-gradient(90deg, var(--gold), transparent); }
+.stat-card--levels::before { background: linear-gradient(90deg, var(--teal), transparent); }
+
+/* ─── Chips ───────────────────────────────────────────────── */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.chip--ok    { color: var(--green);  border-color: rgba(52, 211, 153, 0.3);  background: var(--green-dim); }
+.chip--warn  { color: var(--gold);   border-color: rgba(240, 180, 41, 0.3);  background: var(--gold-dim); }
+.chip--info  { color: var(--blue);   border-color: rgba(79, 134, 247, 0.3);  background: var(--blue-dim); }
+
+/* ─── Plano do otimizador ─────────────────────────────────── */
+
+.plan-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.plan-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  transition: var(--transition);
+}
+
+.plan-action:hover { border-color: var(--border-bright); background: var(--bg-card-hover); }
+.plan-action.is-done { opacity: 0.55; }
+
+.plan-action-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: var(--purple-dim);
+  color: var(--purple);
+}
+
+.plan-action-icon.icon-gild  { background: var(--gold-dim);  color: var(--gold); }
+.plan-action-icon.icon-hire  { background: var(--blue-dim);  color: var(--blue); }
+.plan-action-icon.icon-level { background: var(--teal-dim);  color: var(--teal); }
+.plan-action-icon.icon-skill { background: var(--green-dim); color: var(--green); }
+
+.plan-action-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+.plan-action-detail { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.45; }
+
+.optimizer-notes {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-bright);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.optimizer-notes li {
+  list-style: none;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding-left: 14px;
+  position: relative;
+}
+
+.optimizer-notes li::before {
+  content: '›';
+  position: absolute;
+  left: 2px;
+  color: var(--purple);
+  font-weight: 700;
+}
+
+/* ─── Barra de orçamento de AS ────────────────────────────── */
+
+.budget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.budget .progress-bar { flex: 1; }
+
+/* ─── Campos de texto grandes ─────────────────────────────── */
+
+.field-textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+  word-break: break-all;
+}
+
+.field-textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-dim);
+}
+
+/* ─── Edição inline nos cards de herói ────────────────────── */
+
+.hero-card .inline-edit { display: none; }
+.hero-card.editing .inline-edit { display: flex; }
+.hero-card.editing .hero-level-badge,
+.hero-card.editing .hero-edit-btn { display: none; }
+
+/* ─── Estado de carregamento ──────────────────────────────── */
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-bright);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.is-busy { opacity: 0.6; pointer-events: none; }
+
+/* ─── Tabelas: cabeçalho fixo ─────────────────────────────── */
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-surface);
+}
+
+/* ─── Rodapé ──────────────────────────────────────────────── */
+
+.app-footer {
+  padding: 18px 28px 28px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-footer a { color: var(--text-secondary); text-decoration: none; }
+.app-footer a:hover { color: var(--gold); }
+
+/* ─── Responsivo ──────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+
+  .menu-btn { display: inline-flex; }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 240px;
+    height: 100vh;
+    z-index: 90;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    transform: translateX(-100%);
+    transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .sidebar.is-open { transform: translateX(0); }
+  .sidebar-nav { display: block; padding: 12px 10px; }
+  .nav-section-label { display: block; }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .sidebar-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+  .topbar { flex-wrap: wrap; gap: 10px; }
+  .topbar-actions { width: 100%; }
+  .topbar-actions .btn { flex: 1; justify-content: center; }
+  .tab-panel { padding: 18px 16px; }
+  .stats-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .charts-grid { grid-template-columns: 1fr; }
+  .editor-grid { grid-template-columns: 1fr; }
+  .optimizer-results { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .heroes-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-value { font-size: 20px; }
+  .app-footer { flex-direction: column; }
+}
+
+/* ─── Acessibilidade ──────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ─── Cartões de herói: nome legível, meta em uma linha ───── */
+
+.heroes-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.hero-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.hero-meta { white-space: nowrap; }
+.hero-info { min-width: 0; }
+
+/* ─── Barra de orçamento: rótulo sem quebrar ──────────────── */
+
+.budget > span:first-child { flex-shrink: 0; white-space: nowrap; }
+.budget > span:last-child  { flex-shrink: 0; min-width: 34px; text-align: right; }
+
+/* ─── Respiro antes das seções ────────────────────────────── */
+
+.section-divider + .section-header { margin-top: 4px; }
+.timeline { margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+<div class="app-shell">
+
+  <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">⚔ Save Editor</div>
+      <h1>Clicker Heroes</h1>
+      <p class="mono" id="save-filename">nenhum save carregado</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Visão geral</div>
+
+      <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2V2zm7 0h5v5H9V2zM2 9h5v5H2V9zm7 0h5v5H9V9z"/></svg>
+        Dashboard
+      </div>
+
+      <div class="nav-section-label">Entidades</div>
+
+      <div class="nav-item" data-tab="heroes" onclick="switchTab('heroes', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a3 3 0 100 6A3 3 0 008 1zM4 9a4 4 0 018 0v1H4V9z"/></svg>
+        Heróis
+        <span class="nav-badge" id="hero-count-badge">0</span>
+      </div>
+
+      <div class="nav-item" data-tab="ancients" onclick="switchTab('ancients', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4L8 1z"/></svg>
+        Ancients
+        <span class="nav-badge" id="ancient-count-badge">0</span>
+      </div>
+
+      <div class="nav-item" data-tab="outsiders" onclick="switchTab('outsiders', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        Outsiders
+      </div>
+
+      <div class="nav-section-label">Ferramentas</div>
+
+      <div class="nav-item" data-tab="optimizer" onclick="switchTab('optimizer', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M13 2H3a1 1 0 00-1 1v2l6 4 6-4V3a1 1 0 00-1-1zM2 7v6a1 1 0 001 1h10a1 1 0 001-1V7L8 11 2 7z"/></svg>
+        Otimizador
+        <span class="nav-badge" style="background:var(--purple-dim);color:var(--purple)">IA</span>
+      </div>
+
+      <div class="nav-item" data-tab="graphs" onclick="switchTab('graphs', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 12l4-4 3 3 4-5 3 2V14H1v-2z"/></svg>
+        Gráficos
+      </div>
+
+      <div class="nav-item" data-tab="editor" onclick="switchTab('editor', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M11.5 2a1.5 1.5 0 012.122 2.121L5 12.743 2 14l1.258-3L11.5 2z"/></svg>
+        Importar / Exportar
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="save-indicator">
+        <div class="save-dot" id="save-dot"></div>
+        <span id="save-status">Sem save</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════ CONTEÚDO ═══════════════════ -->
+  <div>
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar()" aria-label="Abrir menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4h12v1.5H2V4zm0 3.25h12v1.5H2v-1.5zM2 10.5h12V12H2v-1.5z"/></svg>
+        </button>
+        <div>
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+          <div class="topbar-subtitle" id="topbar-sub">Resumo do save atual</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="validateSave()" id="btn-validate">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 4v5a7 7 0 01-14 0V5L8 1z"/></svg>
+          Validar
+        </button>
+        <button class="btn btn-blue" onclick="showClipboardModal()" id="btn-clipboard">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h8a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2zm2 4h4v1H6V6zm0 3h4v1H6V9z"/></svg>
+          Copiar save
+        </button>
+        <button class="btn btn-gold" onclick="exportSave()" id="btn-export">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1v9M4 6l4 4 4-4M2 13h12v1H2z"/></svg>
+          Exportar
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="tab-panel active" id="tab-dashboard">
+
+      
+
+      <div class="banner">
+        <svg class="banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.75 3h1.5v1.5h-1.5V4zm0 3h1.5v5h-1.5V7z"/></svg>
+        <div>
+          <strong>Versão web.</strong> Tudo roda no seu navegador — nenhum save é enviado para servidor algum.
+          Cole o save na aba <strong>Importar / Exportar</strong> para começar.
+          O histórico fica salvo só neste navegador.
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card stat-card--zone">
+          <div class="stat-label">Zona atual</div>
+          <div class="stat-value" id="stat-zone">—</div>
+          <div class="stat-sub" id="stat-zone-sub">Maior zona: —</div>
+        </div>
+        <div class="stat-card stat-card--gold">
+          <div class="stat-label">Ouro</div>
+          <div class="stat-value" id="stat-gold">—</div>
+          <div class="stat-sub" id="stat-rubies">Rubis: —</div>
+        </div>
+        <div class="stat-card stat-card--hs">
+          <div class="stat-label">Hero Souls</div>
+          <div class="stat-value" id="stat-hs">—</div>
+          <div class="stat-sub" id="stat-hs-sub">Gastos: —</div>
+        </div>
+        <div class="stat-card stat-card--as">
+          <div class="stat-label">Ancient Souls</div>
+          <div class="stat-value" id="stat-as">—</div>
+          <div class="stat-sub" id="stat-as-sub">Investidas: —</div>
+        </div>
+        <div class="stat-card stat-card--trans">
+          <div class="stat-label">Transcensões</div>
+          <div class="stat-value" id="stat-trans">—</div>
+          <div class="stat-sub" id="stat-htz">Ascensões na run: —</div>
+        </div>
+        <div class="stat-card stat-card--levels">
+          <div class="stat-label">Níveis de herói</div>
+          <div class="stat-value" id="stat-levels">—</div>
+          <div class="stat-sub" id="stat-gilds">Gilds: —</div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Edição rápida</div>
+        <span class="chip chip--info">aceita 1e100</span>
+      </div>
+
+      <div class="editor-grid">
+        <div class="field-group">
+          <label class="field-label" for="qe-hs">Hero Souls</label>
+          <input class="field-input" type="text" id="qe-hs" placeholder="ex.: 1e100" autocomplete="off">
+          <span class="field-hint">Usado como base do otimizador de ancients</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-as">Ancient Souls</label>
+          <input class="field-input" type="text" id="qe-as" placeholder="ex.: 5000" autocomplete="off">
+          <span class="field-hint">Total gasto nos outsiders</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-zone">Zona</label>
+          <input class="field-input" type="text" id="qe-zone" placeholder="ex.: 4000" autocomplete="off">
+          <span class="field-hint">highestFinishedZonePersist</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-gold">Ouro</label>
+          <input class="field-input" type="text" id="qe-gold" placeholder="ex.: 1e200" autocomplete="off">
+          <span class="field-hint">Guardado como texto no save</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-green" onclick="applyQuickEdit()" id="btn-quick">Aplicar alterações</button>
+        <button class="btn btn-gold" onclick="maxGold()">Ouro máximo</button>
+        <button class="btn btn-gold" onclick="maxHeroSouls()">Hero Souls máximo</button>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Histórico recente</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="history-count">0 snapshots</span>
+      </div>
+
+      <div class="timeline" id="history-timeline"></div>
+    </div>
+
+    <!-- ═══ HERÓIS ═══ -->
+    <div class="tab-panel" id="tab-heroes">
+      <div class="section-header">
+        <div class="section-title">Heróis</div>
+        <input class="field-input" style="width:220px;height:32px;font-size:12px" type="search"
+               placeholder="Filtrar heróis…" id="hero-search" oninput="renderHeroes(this.value)">
+      </div>
+      <div class="heroes-grid" id="heroes-grid"></div>
+    </div>
+
+    <!-- ═══ ANCIENTS ═══ -->
+    <div class="tab-panel" id="tab-ancients">
+      <div class="section-header">
+        <div class="section-title">Ancients</div>
+        <span class="mono" style="font-size:11px;color:var(--text-secondary)" id="hs-summary"></span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="ancients-table">
+          <thead>
+            <tr>
+              <th style="width:48px">ID</th>
+              <th>Nome</th>
+              <th style="width:90px">Nível</th>
+              <th style="width:120px">HS gastos</th>
+              <th>Efeito</th>
+              <th style="width:130px">Editar</th>
+            </tr>
+          </thead>
+          <tbody id="ancients-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ OUTSIDERS ═══ -->
+    <div class="tab-panel" id="tab-outsiders">
+      <div class="section-header">
+        <div class="section-title">Outsiders</div>
+        <span class="mono" style="font-size:11px;color:var(--text-secondary)" id="as-summary"></span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="outsiders-table">
+          <thead>
+            <tr>
+              <th style="width:48px">ID</th>
+              <th>Nome</th>
+              <th style="width:90px">Nível</th>
+              <th style="width:110px">AS gastas</th>
+              <th>Efeito</th>
+              <th style="width:130px">Editar</th>
+            </tr>
+          </thead>
+          <tbody id="outsiders-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ OTIMIZADOR ═══ -->
+    <div class="tab-panel" id="tab-optimizer">
+      <div class="optimizer-header">
+        <div>
+          <div class="section-title">O que subir agora</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">
+            Recomendações calculadas a partir do seu save e do estilo de jogo
+          </div>
+        </div>
+        <div class="playstyle-tabs">
+          <div class="playstyle-tab active" data-ps="idle"   onclick="setPlaystyle('idle', this)">Idle</div>
+          <div class="playstyle-tab" data-ps="hybrid" onclick="setPlaystyle('hybrid', this)">Híbrido</div>
+          <div class="playstyle-tab" data-ps="active" onclick="setPlaystyle('active', this)">Active</div>
+        </div>
+      </div>
+
+      <div class="optimizer-results" id="optimizer-results">
+        <div class="empty-state">Carregando recomendações…</div>
+      </div>
+
+      <div style="margin-top:16px;display:none;gap:8px;flex-wrap:wrap" id="optimizer-actions">
+        <button class="btn btn-purple" onclick="runOptimizer()">Recalcular</button>
+        <button class="btn btn-green" onclick="applyOptimizer()" id="apply-optimizer-btn">
+          Aplicar recomendações
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ GRÁFICOS ═══ -->
+    <div class="tab-panel" id="tab-graphs">
+      <div class="section-header">
+        <div class="section-title">Evolução</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="charts-info"></span>
+      </div>
+      <div id="charts-empty" class="empty-state" style="display:none">
+        Ainda não há histórico suficiente. Cada alteração que você aplica grava um ponto —
+        volte aqui depois de algumas edições.
+      </div>
+      <div class="charts-grid" id="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-title">Zona</div>
+          <div class="chart-card-label">Progressão de zona por snapshot</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-zone"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Hero Souls</div>
+          <div class="chart-card-label">Escala logarítmica</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-hs"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Ancient Souls</div>
+          <div class="chart-card-label">Acúmulo entre transcensões</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-as"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Níveis de herói</div>
+          <div class="chart-card-label">Soma dos níveis e transcensões</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-trans"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ IMPORTAR / EXPORTAR ═══ -->
+    <div class="tab-panel" id="tab-editor">
+      <div class="section-header">
+        <div class="section-title">Importar save do jogo</div>
+      </div>
+
+      <div class="banner">
+        <svg class="banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.75 3h1.5v1.5h-1.5V4zm0 3h1.5v5h-1.5V7z"/></svg>
+        <div>
+          No jogo: <strong>Options → Export Save</strong>, copie o texto e cole abaixo.
+          Para devolver: <strong>Options → Import Save</strong> e cole o save copiado daqui.
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="import-box">Save exportado</label>
+        <textarea class="field-textarea" id="import-box"
+                  placeholder="7e8bb5a89f2842ac4af01b3b7e228592…" spellcheck="false"></textarea>
+        <span class="field-hint">Aceita o formato atual e saves antigos da versão Flash</span>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-blue" onclick="importSave()" id="btn-import">Importar save</button>
+        <button class="btn" onclick="document.getElementById('import-box').value=''">Limpar</button>
+        <button class="btn" onclick="clearHistory()">Apagar histórico</button>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Validação</div>
+      </div>
+      <div class="validation-list" id="validation-list">
+        <div class="empty-state">Clique em “Validar” para conferir a estrutura do save.</div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Saída</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-blue" onclick="showClipboardModal()">Copiar para a área de transferência</button>
+        <button class="btn btn-gold" onclick="exportSave()">Baixar arquivo do save</button>
+        <button class="btn" onclick="exportSave()">Baixar .txt</button>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>Calculadora Clicker Heroes v1.0.0</span>
+      <span>
+        <a href="https://github.com/RafaelPulzi/Calculadora-Clicker-Heroes" target="_blank" rel="noopener">GitHub</a>
+        · projeto não oficial, sem vínculo com a Playsaurus
+      </span>
+    </footer>
+
+  </div>
+</div>
+
+<!-- ═══ MODAL DE CLIPBOARD ═══ -->
+<div class="modal-backdrop" id="clipboard-modal">
+  <div class="modal">
+    <div class="modal-title">Save codificado</div>
+    <div class="modal-desc">
+      Cole em <strong>Options → Import Save</strong> dentro do Clicker Heroes.
+      Faça um backup do save original antes.
+    </div>
+    <div class="modal-code" id="clipboard-preview">Codificando…</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeClipboardModal()">Fechar</button>
+      <button class="btn btn-blue" id="copy-btn" onclick="doCopy()">Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// Gerado por tools/build_static.py a partir de app/ — não editar à mão.
+const HERO_NAMES = {"1": "Cid, the Helpful Adventurer", "2": "Treebeast", "3": "Ivan, the Drunken Brawler", "4": "Brittany, Beach Princess", "5": "The Wandering Fisherman", "6": "Betty Clicker", "7": "The Masked Samurai", "8": "Leon", "9": "The Great Forest Seer", "10": "Alexa, Assassin", "11": "Natalia, Ice Apprentice", "12": "Mercedes, Duchess of Blades", "13": "Bobby, Bounty Hunter", "14": "Broyle Lindeoven, Fire Mage", "15": "Sir George II, King's Guard", "16": "King Midas", "17": "Referi Jerator, Ice Wizard", "18": "Abaddon", "19": "Ma Zhu", "20": "Amenhotep", "21": "Beastlord", "22": "Athena, Goddess of War", "23": "Aphrodite, Goddess of Love", "24": "Shinatobe, Wind Deity", "25": "Grant, The General", "26": "Frostleaf", "27": "Dread Knight", "28": "Atlas", "29": "Terra", "30": "Phthalo", "31": "Orntchya Gladeye, Didensy Banana", "32": "Lilin", "33": "Cadmia", "34": "Alabaster", "35": "Astraea", "36": "Chiron", "37": "Moloch", "38": "Bomber Max", "39": "Gog", "40": "Wepwawet", "41": "Tsuchi", "42": "Skogur", "43": "Moeru", "44": "Zilar", "45": "Madzi", "46": "Xavira", "47": "Cadu, Tomb Guardian", "48": "Ceus, Tomb Guardian", "49": "The Maw", "50": "Yachiyl, The Primordial Soul", "51": "Ace Scout Rose", "52": "Ace Scout Sophia", "53": "Ace Scout Blanche", "54": "Ace Scout Dorothy"};
+const ANCIENT_NAMES = {"3": "Solomon", "4": "Libertas", "5": "Siyalatas", "6": "Khrysos", "7": "Thusia", "8": "Mammon", "9": "Mimzee", "10": "Pluto", "11": "Dogcog", "12": "Fortuna", "13": "Atman", "14": "Dora", "15": "Bhaal", "16": "Morgulis", "17": "Chronos", "18": "Bubos", "19": "Fragsworth", "20": "Vaagur", "21": "Kumawakamaru", "22": "Chawedo", "23": "Hecatoncheir", "24": "Berserker", "25": "Sniperino", "26": "Kleptos", "27": "Energon", "28": "Argaiv", "29": "Juggernaut", "30": "Iris", "31": "Revolc", "32": "Nogardnit"};
+const ANCIENT_EFFECTS = {"3": "+5% a +1% Hero Souls por boss primal, por nível", "4": "+25% a +15% de ouro em idle, por nível", "5": "+25% a +15% de DPS em idle, por nível", "6": "Ouro inicial após ascensão", "7": "Melhora a habilidade Metal Detector", "8": "+5% de todo o ouro, por nível", "9": "+50% de ouro de baús, por nível", "10": "+15% de ouro de bosses primais, por nível", "11": "-2% no custo de upgrade de heróis, por nível", "12": "+2.5% de chance de ouro x10, por nível", "13": "+ chance de boss primal, por nível", "14": "+20% de chance de monstro com tesouro, por nível", "15": "+15% de dano crítico, por nível", "16": "+11% de DPS por Hero Soul gasto nele", "17": "+5s no tempo de luta contra boss, por nível", "18": "- multiplicador de vida dos bosses, por nível", "19": "+20% de dano de clique, por nível", "20": "-5% no cooldown das habilidades, por nível", "21": "-1 monstro por zona, por nível", "22": "+2s em Clickstorm", "23": "+2s em Powersurge", "24": "+2s em Super Clicks", "25": "+2s em Lucky Strikes", "26": "+2s em Metal Detector", "27": "+2s em Golden Clicks", "28": "+15% no bônus de gild, por nível", "29": "+1% de DPS por nível enquanto clica", "30": "Começa a run em uma zona mais alta", "31": "+ chance de rubi dobrado em clickables", "32": "+10% de DPS por Auto Clicker ocioso, por nível"};
+const OUTSIDER_NAMES = {"1": "Xyliqil", "2": "Chor'gorloth", "3": "Phandoryss", "5": "Ponyboy", "6": "Borb", "7": "Rhageist", "8": "K'Ariqua", "9": "Orphalas", "10": "Sen-Akhan"};
+const OUTSIDER_EFFECTS = {"1": "Melhora os bônus de idle", "2": "Reduz o custo dos ancients (-5% por nível, cumulativo)", "3": "+100% de DPS por nível (custo linear: 1 AS/nível)", "5": "Mais Hero Souls de bosses primais", "6": "Melhora Kumawakamaru (menos monstros por zona)", "7": "Melhora Atman (chance de primal)", "8": "Melhora Bubos (vida dos bosses)", "9": "Melhora Chronos (tempo de boss)", "10": "Melhora Dora (monstros com tesouro)"};
+const ANCIENT_LINEAR_COST = [16];
+const OUTSIDER_LINEAR_COST = [3];
+const OUTSIDER_SOFT_CAP = {"2": 60};
+const SKILL_ANCIENTS = [6, 7, 20, 22, 23, 24, 25, 26, 27, 30, 31];
+const OUT_RATIOS = {"idle": {"3": 0.34, "5": 0.18, "6": 0.3, "7": 0.1, "10": 0.08}, "active": {"3": 0.46, "5": 0.22, "6": 0.14, "7": 0.1, "10": 0.08}, "hybrid": {"3": 0.4, "5": 0.2, "6": 0.22, "7": 0.1, "10": 0.08}};
+const OUT_BASELINE = {"8": 0, "9": 0, "1": 0};
+const BORB_MIN_HZE = 12000;
+const ANC_RATIOS = {"idle": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "active": {"19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93, "10": 0.8}, "hybrid": {"5": 0.7, "4": 0.65, "19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93}};
+const ANC_LOG = {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6};
+const SOLOMON_COEF = 1.15, SOLOMON_EXP = 0.8;
+const MILESTONES = [10, 25, 50, 75, 100, 125, 150, 175, 200];
+const ASCENSION_HERO_ID = 20, ASCENSION_HERO_LEVEL = 150;
+
+</script>
+<script>
+const TAB_LABELS = {
+  dashboard: ['Dashboard',   'Resumo do save atual'],
+  heroes:    ['Heróis',      'Níveis e gilds'],
+  ancients:  ['Ancients',    'Distribuição de Hero Souls'],
+  outsiders: ['Outsiders',   'Distribuição de Ancient Souls'],
+  optimizer: ['Otimizador',  'O que subir agora'],
+  graphs:    ['Gráficos',    'Evolução ao longo do tempo'],
+  editor:    ['Importar / Exportar', 'Entrada e saída do save'],
+};
+
+let chartsLoaded = false, optimizerLoaded = false;
+let HAS_SAVE = false;
+const chartInstances = {};
+
+function fmt(n) {
+  const f = parseFloat(n);
+  if (!isFinite(f)) return String(n ?? '—');
+  if (f >= 1e15) return f.toExponential(2);
+  if (f >= 1e9)  return (f / 1e9).toFixed(1) + 'B';
+  if (f >= 1e6)  return (f / 1e6).toFixed(1) + 'M';
+  if (f >= 1e3)  return (f / 1e3).toFixed(1) + 'K';
+  return Math.round(f).toLocaleString('pt-BR');
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+function busy(id, on) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('is-busy', Boolean(on));
+}
+
+function switchTab(name, navEl) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  (navEl || document.querySelector(`.nav-item[data-tab="${name}"]`))?.classList.add('active');
+
+  const [title, sub] = TAB_LABELS[name] || [name, ''];
+  document.getElementById('topbar-title').textContent = title;
+  document.getElementById('topbar-sub').textContent = sub;
+  closeSidebar();
+
+  if (name === 'graphs' && !chartsLoaded) { chartsLoaded = true; loadCharts(); }
+  if (name === 'optimizer' && !optimizerLoaded) { optimizerLoaded = true; runOptimizer(); }
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('is-open');
+  document.getElementById('sidebar-backdrop').classList.toggle('is-open');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('is-open');
+  document.getElementById('sidebar-backdrop').classList.remove('is-open');
+}
+
+function renderDashboard() {
+  const d = SAVE_DATA;
+  const set = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  set('stat-zone',     fmt(d.zone));
+  set('stat-zone-sub', 'Maior zona: ' + fmt(d.highestZone));
+  set('stat-gold',     fmt(d.gold));
+  set('stat-rubies',   'Rubis: ' + fmt(d.rubies));
+  set('stat-hs',       fmt(d.heroSouls));
+  set('stat-hs-sub',   'Gastos: ' + fmt(d.heroSoulsSpent));
+  set('stat-as',       fmt(d.ancientSouls));
+  set('stat-as-sub',   'Investidas: ' + fmt((d.outsiders || []).reduce((s, o) => s + (o.spentAS || 0), 0)));
+  set('stat-trans',    fmt(d.transcensions));
+  set('stat-htz',      'Ascensões na run: ' + fmt(d.ascensions));
+  set('stat-levels',   fmt(d.totalHeroLevels));
+  set('stat-gilds',    'Gilds: ' + fmt(d.gilds));
+
+  const field = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = value ?? '';
+  };
+  field('qe-hs',   d.heroSouls);
+  field('qe-as',   d.ancientSouls);
+  field('qe-zone', d.zone);
+  field('qe-gold', d.gold);
+
+  document.getElementById('hero-count-badge').textContent    = (d.heroes || []).length;
+  document.getElementById('ancient-count-badge').textContent = (d.ancients || []).length;
+
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-timeline');
+  document.getElementById('history-count').textContent = SAVE_HISTORY.length + ' snapshots';
+
+  if (!SAVE_HISTORY.length) {
+    el.innerHTML = '<div class="empty-state">Nenhum snapshot ainda. Cada alteração aplicada grava um ponto aqui.</div>';
+    return;
+  }
+
+  el.innerHTML = SAVE_HISTORY.slice(-6).reverse().map(s => `
+    <div class="timeline-item">
+      <div class="timeline-dot"></div>
+      <div class="timeline-content">
+        <div class="timeline-ts">${esc(s.ts)}</div>
+        <div class="timeline-stats">
+          <div class="tstat"><span class="tstat-label">Zona </span><span class="tstat-val">${fmt(s.zone)}</span></div>
+          <div class="tstat"><span class="tstat-label">HS </span><span class="tstat-val">${fmt(s.heroSouls)}</span></div>
+          <div class="tstat"><span class="tstat-label">AS </span><span class="tstat-val">${fmt(s.ancientSouls)}</span></div>
+          <div class="tstat"><span class="tstat-label">Trans </span><span class="tstat-val">${fmt(s.transcensions)}</span></div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHeroes(filter) {
+  const grid  = document.getElementById('heroes-grid');
+  const term  = (filter ?? document.getElementById('hero-search')?.value ?? '').toLowerCase();
+  const list  = (SAVE_DATA.heroes || []).filter(h => !term || h.name.toLowerCase().includes(term));
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state">${HAS_SAVE ? 'Nenhum herói com esse nome.' : 'Importe um save para ver seus heróis.'}</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(h => `
+    <div class="hero-card" id="hero-card-${h.id}">
+      <div class="hero-avatar">
+        <img src="/static/heroes/${h.id}.png" alt="" loading="lazy"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:9px;color:var(--text-muted)">#${h.id}</div>
+      </div>
+      <div class="hero-info">
+        <div class="hero-name">${esc(h.name)}</div>
+        <div class="hero-meta">ID ${h.id} · Gilds: ${h.epicLevel}</div>
+      </div>
+      <div class="hero-level-badge">${h.level === 0 ? 'Bloqueado' : 'Nv ' + fmt(h.level)}</div>
+      <div class="inline-edit">
+        <input type="number" min="0" value="${h.level}" id="hero-${h.id}"
+               onkeydown="if(event.key==='Enter')applyEntity('hero',${h.id});if(event.key==='Escape')cancelHeroEdit(${h.id})">
+        <div class="apply-btn" onclick="applyEntity('hero',${h.id})" title="Salvar">✓</div>
+      </div>
+      <div class="hero-edit-btn" onclick="startHeroEdit(${h.id})" title="Editar nível">
+        <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M11.5 2a1.5 1.5 0 012.122 2.121L5 12.743 2 14l1.258-3L11.5 2z"/></svg>
+      </div>
+    </div>
+  `).join('');
+}
+
+function startHeroEdit(id) {
+  const card = document.getElementById('hero-card-' + id);
+  if (!card) return;
+  card.classList.add('editing');
+  const input = document.getElementById('hero-' + id);
+  input?.focus();
+  input?.select();
+}
+
+function cancelHeroEdit(id) {
+  document.getElementById('hero-card-' + id)?.classList.remove('editing');
+}
+
+function renderAncients() {
+  const tbody = document.getElementById('ancients-body');
+  const list = SAVE_DATA.ancients || [];
+
+  const spent = list.reduce((s, a) => s + (parseFloat(a.spentHeroSouls) || 0), 0);
+  document.getElementById('hs-summary').textContent =
+    `${fmt(spent)} HS investidos · ${fmt(SAVE_DATA.heroSouls)} disponíveis`;
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">${HAS_SAVE ? 'Nenhum ancient invocado ainda.' : 'Importe um save para ver seus ancients.'}</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(a => `
+    <tr>
+      <td class="mono" style="color:var(--text-muted)">${a.id}</td>
+      <td style="font-weight:500">${esc(a.name)}</td>
+      <td class="mono" style="color:var(--gold)">${fmt(a.level)}</td>
+      <td class="mono" style="color:var(--text-muted)">${fmt(a.spentHeroSouls)}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${esc(a.effect)}</td>
+      <td>
+        <div class="inline-edit">
+          <input type="number" min="0" value="${a.level}" id="ancient-${a.id}"
+                 onkeydown="if(event.key==='Enter')applyEntity('ancient',${a.id})">
+          <div class="apply-btn" onclick="applyEntity('ancient',${a.id})">✓</div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderOutsiders() {
+  const tbody = document.getElementById('outsiders-body');
+  const list = SAVE_DATA.outsiders || [];
+  const spent = list.reduce((s, o) => s + (o.spentAS || 0), 0);
+
+  document.getElementById('as-summary').textContent =
+    `${fmt(spent)} AS investidas de ${fmt(SAVE_DATA.ancientSouls)} no total`;
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">Importe um save para ver seus outsiders.</div></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(o => `
+    <tr>
+      <td class="mono" style="color:var(--text-muted)">${o.id}</td>
+      <td style="font-weight:500">${esc(o.name)}</td>
+      <td class="mono" style="color:var(--teal)">${fmt(o.level)}</td>
+      <td class="mono" style="color:var(--text-muted)">${fmt(o.spentAS)}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${esc(o.effect)}</td>
+      <td>
+        <div class="inline-edit">
+          <input type="number" min="0" value="${o.level}" id="outsider-${o.id}"
+                 onkeydown="if(event.key==='Enter')applyEntity('outsider',${o.id})">
+          <div class="apply-btn" onclick="applyEntity('outsider',${o.id})">✓</div>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPlan(plan) {
+  return [
+    renderHeroPlan(plan.heroes),
+    renderLevelCard('Ancients', plan.ancients.recommendations.filter(r => r.in_plan), {
+      subtitle: `${plan.ancients.main_name} ideal: ${fmt(plan.ancients.main_level)}`,
+      footer: plan.ancients.total_hs_needed > 0
+        ? `Custo das mudanças: ${fmt(plan.ancients.total_hs_needed)} HS ` +
+          `(${plan.ancients.affordable ? 'cabe no seu saldo' : 'acima do seu saldo atual'})`
+        : 'Sem mudanças pendentes',
+      notes: plan.ancients.notes,
+    }),
+    renderLevelCard('Outsiders', plan.outsiders.recommendations, {
+      subtitle: `${fmt(plan.outsiders.total_as_spent)} de ${fmt(plan.outsiders.total_as)} AS alocadas`,
+      budget: plan.outsiders.total_as
+        ? plan.outsiders.total_as_spent / plan.outsiders.total_as
+        : 0,
+      footer: `Sobra: ${fmt(plan.outsiders.as_remaining)} AS`,
+      notes: plan.outsiders.notes,
+    }),
+  ].join('');
+}
+
+function renderHeroPlan(heroes) {
+  if (!heroes || !heroes.actions || !heroes.actions.length) return '';
+  const icons = { gild: '◈', hire: '+', level: '↑', skill: '★' };
+
+  return `
+    <div class="optimizer-card">
+      <div class="optimizer-card-header">
+        <span class="optimizer-card-title">Heróis</span>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)">
+          ${fmt(heroes.owned_count)} contratados · ${fmt(heroes.gilds_total)} gilds
+        </span>
+      </div>
+      <div class="plan-actions">
+        ${heroes.actions.map(a => `
+          <div class="plan-action ${a.done ? 'is-done' : ''}">
+            <div class="plan-action-icon icon-${esc(a.kind)}">${icons[a.kind] || '•'}</div>
+            <div>
+              <div class="plan-action-title">${esc(a.title)}</div>
+              <div class="plan-action-detail">${esc(a.detail)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderLevelCard(title, rows, opts) {
+  const o = opts || {};
+  const changed = rows.filter(r => r.delta !== 0);
+
+  return `
+    <div class="optimizer-card">
+      <div class="optimizer-card-header">
+        <span class="optimizer-card-title">${esc(title)}</span>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)">${esc(o.subtitle || '')}</span>
+      </div>
+
+      ${o.budget !== undefined ? `
+        <div class="budget">
+          <span>uso das AS</span>
+          <div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100, o.budget * 100).toFixed(1)}%"></div></div>
+          <span>${(o.budget * 100).toFixed(0)}%</span>
+        </div>` : ''}
+
+      ${rows.length ? rows.map(r => `
+        <div class="optimizer-row">
+          <span class="optimizer-name" title="${esc(r.effect || '')}">${esc(r.name)}</span>
+          <span class="optimizer-current">${fmt(r.current)}</span>
+          <span class="optimizer-arrow">→</span>
+          <span class="optimizer-target">${fmt(r.recommended)}</span>
+          <span class="optimizer-delta ${r.delta > 0 ? 'delta-up' : r.delta < 0 ? 'delta-down' : 'delta-same'}">
+            ${r.delta > 0 ? '+' : ''}${fmt(r.delta)}
+          </span>
+        </div>
+      `).join('') : '<div class="empty-state">Nada a ajustar aqui.</div>'}
+
+      <div class="chart-card-label" style="margin-top:10px">
+        ${esc(o.footer || '')}${changed.length ? ` · ${changed.length} ajuste(s)` : ''}
+      </div>
+
+      ${(o.notes || []).length ? `
+        <ul class="optimizer-notes">
+          ${o.notes.map(n => `<li>${esc(n)}</li>`).join('')}
+        </ul>` : ''}
+    </div>
+  `;
+}
+
+function loadCharts() {
+  const empty = document.getElementById('charts-empty');
+  const grid  = document.getElementById('charts-grid');
+
+  if (SAVE_HISTORY.length < 2) {
+    empty.style.display = 'block';
+    grid.style.display = 'none';
+    document.getElementById('charts-info').textContent = SAVE_HISTORY.length + ' snapshot(s)';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.style.display = '';
+  document.getElementById('charts-info').textContent = SAVE_HISTORY.length + ' snapshots';
+
+  const labels = SAVE_HISTORY.map(s => (s.ts || '').slice(5, 16));
+
+  const defs = [
+    { id: 'chart-zone',  label: 'Zona',          color: '#4f86f7', type: 'line',
+      data: SAVE_HISTORY.map(s => parseFloat(s.zone) || 0) },
+    { id: 'chart-hs',    label: 'Hero Souls',    color: '#f0b429', type: 'line', log: true,
+      data: SAVE_HISTORY.map(s => parseFloat(s.heroSouls) || 0) },
+    { id: 'chart-as',    label: 'Ancient Souls', color: '#9b72f7', type: 'bar',
+      data: SAVE_HISTORY.map(s => parseFloat(s.ancientSouls) || 0) },
+    { id: 'chart-trans', label: 'Níveis',        color: '#34d399', type: 'line',
+      data: SAVE_HISTORY.map(s => parseFloat(s.totalHeroLevels) || 0) },
+  ];
+
+  const base = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+        titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+        mode: 'index', intersect: false,
+      },
+    },
+    scales: {
+      x: { ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+           grid: { color: 'rgba(255,255,255,0.04)' } },
+      y: { ticks: { color: '#555b6e', font: { size: 10 } },
+           grid: { color: 'rgba(255,255,255,0.04)' } },
+    },
+  };
+
+  defs.forEach(def => {
+    const ctx = document.getElementById(def.id);
+    if (!ctx) return;
+    chartInstances[def.id]?.destroy();
+
+    const opts = JSON.parse(JSON.stringify(base));
+    if (def.log && def.data.every(v => v > 0)) opts.scales.y.type = 'logarithmic';
+
+    chartInstances[def.id] = new Chart(ctx, {
+      type: def.type,
+      data: {
+        labels,
+        datasets: [{
+          label: def.label,
+          data: def.data,
+          borderColor: def.color,
+          backgroundColor: def.type === 'bar' ? def.color + '55' : def.color + '18',
+          fill: def.type === 'line',
+          tension: 0.35,
+          pointRadius: SAVE_HISTORY.length > 30 ? 0 : 3,
+          pointBackgroundColor: def.color,
+          borderWidth: 2,
+        }],
+      },
+      options: opts,
+    });
+  });
+}
+
+function toast(msg, type) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('visible'));
+  setTimeout(() => {
+    el.classList.remove('visible');
+    setTimeout(() => el.remove(), 300);
+  }, 4200);
+}
+
+function renderAll() {
+  renderDashboard();
+  renderHeroes();
+  renderAncients();
+  renderOutsiders();
+}
+
+function closeClipboardModal() {
+  document.getElementById('clipboard-modal').classList.remove('open');
+}
+
+async function doCopy() {
+  const btn = document.getElementById('copy-btn');
+  if (!encodedSave) { toast('O save ainda não está pronto.', 'error'); return; }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(encodedSave);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = encodedSave;
+      ta.style.cssText = 'position:fixed;top:-9999px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    btn.textContent = '✓ Copiado';
+    btn.disabled = true;
+    toast('Save copiado. Cole em Options → Import Save.', 'success');
+    setTimeout(closeClipboardModal, 1600);
+  } catch (err) {
+    toast('Falha ao copiar: ' + err.message, 'error');
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Versão estática (GitHub Pages) — tudo roda no navegador.
+//  Decodificação/codificação do save com pako (raw deflate).
+// ─────────────────────────────────────────────────────────────
+
+const MAGIC_PREFIX = '7e8bb5a89f2842ac4af01b3b7e228592';
+const LEGACY_SEPARATOR = 'Fe12NAfA3R6z4k0z';
+
+let RAW_SAVE   = null;   // JSON completo do save
+let SAVE_DATA  = emptyView();
+let SAVE_HISTORY = loadHistory();
+
+function emptyView() {
+  return {
+    zone: 0, highestZone: 0, pretransHZ: 0, heroSouls: '0', heroSoulsSpent: '0',
+    ancientSouls: 0, gold: '0', transcensions: 0, ascensions: 0, rubies: 0,
+    totalHeroLevels: 0, ownedHeroes: 0, gilds: 0,
+    heroes: [], ancients: [], outsiders: [],
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Codec
+// ─────────────────────────────────────────────────────────────
+
+function decodeSave(encoded) {
+  const text = (encoded || '').trim().replace(/[\r\n\s]/g, '');
+  if (!text) throw new Error('Save vazio.');
+
+  if (text.includes(LEGACY_SEPARATOR)) {
+    const body = text.split(LEGACY_SEPARATOR)[0];
+    const sanitized = body.split('').filter((_, i) => i % 2 === 0).join('');
+    return JSON.parse(decodeURIComponent(escape(atob(pad(sanitized)))));
+  }
+
+  const payload = text.startsWith(MAGIC_PREFIX) ? text.slice(MAGIC_PREFIX.length) : text;
+
+  let bytes;
+  try {
+    const bin = atob(pad(payload));
+    bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  } catch (e) {
+    throw new Error('Base64 inválido — confira se o save foi copiado inteiro.');
+  }
+
+  let inflated;
+  try {
+    inflated = pako.inflateRaw(bytes);
+  } catch (e) {
+    try { inflated = pako.inflate(bytes); }
+    catch (e2) { throw new Error('Falha na descompressão — o save parece corrompido.'); }
+  }
+
+  // Decodifica os bytes aqui em vez de usar a opção `to: 'string'` do pako,
+  // que não existe em todas as versões da biblioteca.
+  const json = typeof inflated === 'string'
+    ? inflated
+    : new TextDecoder('utf-8').decode(inflated);
+
+  return JSON.parse(json);
+}
+
+function encodeSave(data) {
+  const json = JSON.stringify(data);
+  const deflated = pako.deflateRaw(new TextEncoder().encode(json), { level: 9 });
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < deflated.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, deflated.subarray(i, i + chunk));
+  }
+  return MAGIC_PREFIX + btoa(bin);
+}
+
+function pad(s) { return s + '='.repeat((4 - (s.length % 4)) % 4); }
+
+// ─────────────────────────────────────────────────────────────
+//  Parsing
+// ─────────────────────────────────────────────────────────────
+
+function num(v, d) { const f = parseFloat(v); return isFinite(f) ? Math.trunc(f) : (d || 0); }
+
+function buildView(data) {
+  const heroesRaw    = (data.heroCollection || {}).heroes || {};
+  const ancientsRaw  = (data.ancients || {}).ancients || {};
+  const outsidersRaw = (data.outsiders || {}).outsiders || {};
+
+  const heroes = Object.entries(heroesRaw).map(([hid, h]) => {
+    const id = num((h || {}).id ?? hid);
+    return {
+      id,
+      name: HERO_NAMES[id] || ('Hero #' + id),
+      level: num((h || {}).level),
+      epicLevel: num((h || {}).epicLevel),
+    };
+  }).sort((a, b) => a.id - b.id);
+
+  const ancients = Object.entries(ancientsRaw).map(([aid, a]) => {
+    const id = num((a || {}).id ?? aid);
+    return {
+      id,
+      name: ANCIENT_NAMES[id] || ('Ancient #' + id),
+      effect: ANCIENT_EFFECTS[id] || '',
+      level: num((a || {}).level),
+      spentHeroSouls: String((a || {}).spentHeroSouls ?? 0),
+    };
+  }).sort((a, b) => b.level - a.level);
+
+  const seen = new Set();
+  const outsiders = Object.entries(outsidersRaw).map(([oid, o]) => {
+    const id = num((o || {}).id ?? oid);
+    if (!OUTSIDER_NAMES[id]) return null;
+    seen.add(id);
+    return {
+      id,
+      name: OUTSIDER_NAMES[id],
+      effect: OUTSIDER_EFFECTS[id] || '',
+      level: num((o || {}).level),
+      spentAS: num((o || {}).spentAncientSouls),
+    };
+  }).filter(Boolean);
+
+  Object.keys(OUTSIDER_NAMES).map(Number).forEach(id => {
+    if (!seen.has(id)) {
+      outsiders.push({ id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '', level: 0, spentAS: 0 });
+    }
+  });
+  outsiders.sort((a, b) => a.id - b.id);
+
+  return {
+    zone: num(data.highestFinishedZonePersist),
+    highestZone: num(data.transcendentHighestFinishedZone),
+    pretransHZ: num(data.pretranscendentHighestFinishedZone),
+    heroSouls: String(data.heroSouls ?? 0),
+    heroSoulsSpent: String(data.heroSoulsSpent ?? 0),
+    ancientSouls: num(data.ancientSoulsTotal),
+    gold: String(data.gold ?? 0),
+    transcensions: num(data.numberOfTranscensions),
+    ascensions: num(data.numAscensionsThisTranscension),
+    rubies: num(data.rubies),
+    totalHeroLevels: heroes.reduce((s, h) => s + h.level, 0),
+    ownedHeroes: heroes.filter(h => h.level > 0).length,
+    gilds: heroes.reduce((s, h) => s + h.epicLevel, 0),
+    heroes, ancients, outsiders,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Otimizadores (porte do backend)
+// ─────────────────────────────────────────────────────────────
+
+function outsiderCost(id, level) {
+  if (level <= 0) return 0;
+  if (OUTSIDER_LINEAR_COST.includes(Number(id))) return Math.trunc(level);
+  return Math.trunc(level) * (Math.trunc(level) + 1) / 2;
+}
+
+function affordableLevel(id, budget) {
+  if (budget <= 0) return 0;
+  let lo = 0, hi = 10000000;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (outsiderCost(id, mid) <= budget) lo = mid; else hi = mid - 1;
+  }
+  const cap = OUTSIDER_SOFT_CAP[id];
+  return cap ? Math.min(lo, cap) : lo;
+}
+
+function optimizeOutsiders(totalAS, current, hze, playstyle) {
+  totalAS = Math.max(0, Math.trunc(totalAS || 0));
+  const useBorb = (hze || 0) >= BORB_MIN_HZE;
+
+  const plan = { 2: affordableLevel(2, totalAS * 0.12) };
+  Object.entries(OUT_BASELINE).forEach(([id, lvl]) => { plan[id] = lvl; });
+
+  let spent = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
+  const remaining = Math.max(0, totalAS - spent);
+
+  const weights = Object.assign({}, OUT_RATIOS[playstyle] || OUT_RATIOS.idle);
+  if (!useBorb) {
+    const w = weights[6] || 0;
+    delete weights[6];
+    weights[3] = (weights[3] || 0) + w * 0.6;
+    weights[5] = (weights[5] || 0) + w * 0.4;
+    plan[6] = 0;
+  }
+
+  const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
+  Object.entries(weights).forEach(([id, w]) => {
+    plan[id] = affordableLevel(id, remaining * (w / totalWeight));
+  });
+
+  const planned = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
+  const leftover = totalAS - planned;
+  if (leftover > 0) plan[3] = affordableLevel(3, outsiderCost(3, plan[3] || 0) + leftover);
+
+  const recommendations = Object.keys(OUTSIDER_NAMES).map(Number).sort((a, b) => a - b).map(id => {
+    const cur = (current.find(o => o.id === id) || {}).level || 0;
+    const rec = Math.trunc(plan[id] ?? cur);
+    return {
+      id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '',
+      current: cur, recommended: rec, delta: rec - cur, cost: outsiderCost(id, rec),
+    };
+  });
+
+  const totalSpent = recommendations.reduce((s, r) => s + r.cost, 0);
+  const notes = [
+    useBorb
+      ? 'Borb recebe parte grande das AS — reduzir monstros por zona é o maior ganho no late game.'
+      : `Borb fica em 0: ele só compensa acima da zona ${BORB_MIN_HZE.toLocaleString('pt-BR')}.`,
+    'Xyliqil, K\'Ariqua e Orphalas rendem pouco e ficam fora do plano.',
+  ];
+
+  return {
+    recommendations, total_as: totalAS, total_as_spent: totalSpent,
+    as_remaining: totalAS - totalSpent, playstyle, use_borb: useBorb, notes,
+  };
+}
+
+function ancientCost(id, level) {
+  level = Math.trunc(level);
+  if (level <= 0) return 0;
+  if (ANCIENT_LINEAR_COST.includes(Number(id))) return level;
+  return level * (level + 1) / 2;
+}
+
+function optimizeAncients(heroSouls, current, playstyle, spentHS) {
+  const unspent = Math.max(0, parseFloat(heroSouls) || 0);
+  const totalHS = unspent + Math.max(0, spentHS || 0);
+  const main = totalHS > 1 ? Math.max(0, Math.floor(Math.sqrt(totalHS)) - 1) : 0;
+
+  const plan = {};
+  Object.entries(ANC_RATIOS[playstyle] || ANC_RATIOS.idle).forEach(([id, ratio]) => {
+    plan[id] = Math.max(0, Math.trunc(main * ratio));
+  });
+
+  if (main > 1) {
+    const lnMain = Math.log(main);
+    Object.entries(ANC_LOG).forEach(([id, coef]) => {
+      plan[id] = Math.max(0, Math.trunc(coef * lnMain));
+    });
+    plan[3] = Math.max(0, Math.trunc(SOLOMON_COEF * Math.pow(main, SOLOMON_EXP)));
+  }
+
+  const planned = Object.entries(plan).reduce((s, [id, l]) => s + ancientCost(id, l), 0);
+  plan[16] = Math.max(0, Math.trunc(totalHS - planned));
+
+  const ids = new Set(Object.keys(plan).map(Number));
+  current.forEach(a => ids.add(a.id));
+
+  let totalNeeded = 0;
+  const recommendations = [...ids].filter(id => plan[id] !== undefined || !SKILL_ANCIENTS.includes(id)).map(id => {
+    const cur = (current.find(a => a.id === id) || {}).level || 0;
+    const inPlan = plan[id] !== undefined;
+    // Hero Souls gastos não voltam: nunca sugerir rebaixar um ancient.
+    const rec = inPlan ? Math.max(cur, Math.trunc(plan[id])) : cur;
+    const cost = Math.max(0, ancientCost(id, rec) - ancientCost(id, cur));
+    totalNeeded += cost;
+    return {
+      id, name: ANCIENT_NAMES[id] || ('Ancient #' + id), effect: ANCIENT_EFFECTS[id] || '',
+      current: cur, recommended: rec, delta: rec - cur,
+      hs_cost: cost, affordable: cost <= unspent, in_plan: inPlan,
+    };
+  }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  return {
+    recommendations,
+    main_level: main,
+    main_name: playstyle === 'active' ? 'Fragsworth' : 'Siyalatas',
+    hs_available: unspent, hs_total: totalHS,
+    total_hs_needed: totalNeeded, affordable: totalNeeded <= unspent, playstyle,
+    notes: [
+      'Base do cálculo: Hero Souls não gastos ≈ (nível do principal + 1)².',
+      'Ancients de habilidade (Vaagur, Chawedo, Berserker…) ficam a seu critério.',
+    ],
+  };
+}
+
+function nextMilestone(level) {
+  return MILESTONES.find(m => level < m) ?? null;
+}
+
+function optimizeHeroes(heroes) {
+  const owned = heroes.filter(h => h.level > 0);
+  const highest = owned.reduce((m, h) => Math.max(m, h.id), 0);
+  const gildsTotal = heroes.reduce((s, h) => s + h.epicLevel, 0);
+  const onTarget = (heroes.find(h => h.id === highest) || {}).epicLevel || 0;
+  const misplaced = gildsTotal - onTarget;
+  const nextHire = Object.keys(HERO_NAMES).map(Number).sort((a, b) => a - b).find(id => id > highest) ?? null;
+
+  const quickWins = owned.slice().sort((a, b) => b.id - a.id).slice(0, 12)
+    .map(h => ({ h, m: nextMilestone(h.level) }))
+    .filter(x => x.m && x.m - x.h.level <= 25)
+    .map(x => ({ name: x.h.name, missing: x.m - x.h.level, target: x.m }))
+    .sort((a, b) => a.missing - b.missing);
+
+  const actions = [];
+  if (highest) {
+    actions.push({
+      kind: 'gild',
+      title: `Mover os gilds para ${HERO_NAMES[highest]}`,
+      detail: misplaced > 0
+        ? `${misplaced} de ${gildsTotal} gilds estão em outros heróis. Segure Q e clique no herói para mover todos.`
+        : `Todos os ${gildsTotal} gilds já estão no herói certo.`,
+      done: misplaced === 0 && gildsTotal > 0,
+    });
+  }
+
+  const amen = heroes.find(h => h.id === ASCENSION_HERO_ID);
+  if (amen && amen.level < ASCENSION_HERO_LEVEL) {
+    actions.push({
+      kind: 'skill',
+      title: `Subir ${HERO_NAMES[ASCENSION_HERO_ID]} até o nível ${ASCENSION_HERO_LEVEL}`,
+      detail: `Nível atual: ${amen.level}. É o que libera a habilidade de Ascensão.`,
+      done: false,
+    });
+  }
+
+  if (nextHire) {
+    actions.push({
+      kind: 'hire',
+      title: `Contratar ${HERO_NAMES[nextHire]}`,
+      detail: 'Cada herói novo entrega mais DPS que subir muito o anterior.',
+      done: false,
+    });
+  }
+
+  quickWins.slice(0, 4).forEach(w => actions.push({
+    kind: 'level',
+    title: `${w.name} → nível ${w.target}`,
+    detail: `Faltam ${w.missing} níveis para o próximo upgrade.`,
+    done: false,
+  }));
+
+  return {
+    actions, owned_count: owned.length, gilds_total: gildsTotal,
+    gild_target: highest, gild_target_name: highest ? HERO_NAMES[highest] : null,
+    gilds_misplaced: misplaced, next_hire: nextHire,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Histórico (localStorage)
+// ─────────────────────────────────────────────────────────────
+
+const HISTORY_KEY = 'ch-calc-history-v1';
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+  catch (e) { return []; }
+}
+
+function pushHistory() {
+  if (!RAW_SAVE) return;
+  const d = SAVE_DATA;
+  SAVE_HISTORY.push({
+    ts: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    zone: d.zone, highestZone: d.highestZone,
+    heroSouls: d.heroSouls, ancientSouls: d.ancientSouls,
+    transcensions: d.transcensions, totalHeroLevels: d.totalHeroLevels,
+  });
+  SAVE_HISTORY = SAVE_HISTORY.slice(-200);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(SAVE_HISTORY)); } catch (e) { /* cota cheia */ }
+  renderHistory();
+  if (chartsLoaded) loadCharts();
+}
+
+function clearHistory() {
+  SAVE_HISTORY = [];
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* nada a fazer */ }
+  renderHistory();
+  if (chartsLoaded) loadCharts();
+  toast('Histórico apagado.', 'info');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Mutações locais
+// ─────────────────────────────────────────────────────────────
+
+function requireSave() {
+  if (!RAW_SAVE) { toast('Importe um save primeiro.', 'error'); return false; }
+  return true;
+}
+
+function setEntityLevel(kind, id, level) {
+  const map = { hero: ['heroCollection', 'heroes'], ancient: ['ancients', 'ancients'], outsider: ['outsiders', 'outsiders'] }[kind];
+  const container = RAW_SAVE[map[0]] = RAW_SAVE[map[0]] || {};
+  const collection = container[map[1]] = container[map[1]] || {};
+  const key = String(id);
+  collection[key] = collection[key] || { id: Number(id), level: 0 };
+  collection[key].level = level;
+  collection[key].id = collection[key].id ?? Number(id);
+}
+
+function applyEntity(kind, id) {
+  if (!requireSave()) return;
+  const input = document.getElementById(`${kind}-${id}`);
+  const level = parseInt(input?.value, 10);
+  if (isNaN(level) || level < 0) { toast('Nível inválido.', 'error'); return; }
+
+  setEntityLevel(kind, id, level);
+  SAVE_DATA = buildView(RAW_SAVE);
+  renderAll();
+  pushHistory();
+  toast('Nível atualizado para ' + fmt(level) + '.', 'success');
+}
+
+function applyQuickEdit() {
+  if (!requireSave()) return;
+  const read = id => document.getElementById(id).value.trim();
+  const hs = read('qe-hs'), as_ = read('qe-as'), zone = read('qe-zone'), gold = read('qe-gold');
+
+  if (hs)   RAW_SAVE.heroSouls = String(hs);
+  if (as_)  RAW_SAVE.ancientSoulsTotal = parseFloat(as_) || 0;
+  if (zone) RAW_SAVE.highestFinishedZonePersist = parseInt(zone, 10) || 0;
+  if (gold) RAW_SAVE.gold = String(gold);
+
+  SAVE_DATA = buildView(RAW_SAVE);
+  renderAll();
+  pushHistory();
+  toast('Alterações aplicadas. Agora é só copiar o save.', 'success');
+}
+
+function applyOptimizer() {
+  if (!lastPlan || !requireSave()) return;
+  let applied = 0;
+
+  lastPlan.ancients.recommendations.filter(r => r.in_plan && r.delta !== 0)
+    .forEach(r => { setEntityLevel('ancient', r.id, r.recommended); applied++; });
+  lastPlan.outsiders.recommendations.filter(r => r.delta !== 0)
+    .forEach(r => { setEntityLevel('outsider', r.id, r.recommended); applied++; });
+
+  if (!applied) { toast('Nada para aplicar.', 'info'); return; }
+
+  SAVE_DATA = buildView(RAW_SAVE);
+  renderAll();
+  pushHistory();
+  runOptimizer();
+  toast(`${applied} níveis aplicados. Não esqueça de copiar o save.`, 'success');
+}
+
+// ─────────────────────────────────────────────────────────────
+//  Otimizador / validação / clipboard
+// ─────────────────────────────────────────────────────────────
+
+let lastPlan = null;
+let currentPlaystyle = 'idle';
+
+function setPlaystyle(ps, btn) {
+  currentPlaystyle = ps;
+  document.querySelectorAll('.playstyle-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  runOptimizer();
+}
+
+function runOptimizer() {
+  const el = document.getElementById('optimizer-results');
+  if (!RAW_SAVE) {
+    el.innerHTML = '<div class="empty-state">Importe um save para ver as recomendações.</div>';
+    document.getElementById('optimizer-actions').style.display = 'none';
+    return;
+  }
+
+  const spentHS = SAVE_DATA.ancients.reduce((s, a) => s + (parseFloat(a.spentHeroSouls) || 0), 0);
+  lastPlan = {
+    playstyle: currentPlaystyle,
+    outsiders: optimizeOutsiders(SAVE_DATA.ancientSouls, SAVE_DATA.outsiders, SAVE_DATA.highestZone, currentPlaystyle),
+    ancients: optimizeAncients(SAVE_DATA.heroSouls, SAVE_DATA.ancients, currentPlaystyle, spentHS),
+    heroes: optimizeHeroes(SAVE_DATA.heroes),
+  };
+
+  el.innerHTML = renderPlan(lastPlan);
+  document.getElementById('optimizer-actions').style.display = 'flex';
+}
+
+function validateSave() {
+  const el = document.getElementById('validation-list');
+  if (!RAW_SAVE) {
+    el.innerHTML = '<div class="empty-state">Importe um save primeiro.</div>';
+    toast('Importe um save primeiro.', 'error');
+    return;
+  }
+
+  const d = RAW_SAVE;
+  const checks = [
+    { label: 'Coleção de heróis presente', ok: SAVE_DATA.heroes.length > 0 },
+    { label: 'Dados de ancients presentes', ok: Boolean((d.ancients || {}).ancients) },
+    { label: 'Dados de outsiders presentes', ok: Boolean((d.outsiders || {}).outsiders) },
+    { label: 'Zona é numérica', ok: isFinite(parseFloat(d.highestFinishedZonePersist)) },
+    { label: 'Ancient Souls é numérico', ok: isFinite(parseFloat(d.ancientSoulsTotal)) },
+    { label: 'Campo de ouro presente', ok: d.gold !== undefined && d.gold !== '' },
+    { label: 'Transcensões válidas', ok: (parseFloat(d.numberOfTranscensions) || 0) >= 0, warn: true },
+    { label: 'Codificação de ida e volta', ok: roundTripOk() },
+  ];
+
+  el.innerHTML = checks.map(c => `
+    <div class="validation-item">
+      <div class="v-icon ${c.ok ? 'v-ok' : c.warn ? 'v-warn' : 'v-err'}">${c.ok ? '✓' : '!'}</div>
+      <span style="color:${c.ok ? 'var(--text-secondary)' : 'var(--red)'}">${esc(c.label)}</span>
+    </div>
+  `).join('');
+
+  const allOk = checks.every(c => c.ok);
+  toast(allOk ? 'Save válido.' : 'A validação encontrou problemas.', allOk ? 'success' : 'error');
+}
+
+function roundTripOk() {
+  try {
+    return JSON.stringify(decodeSave(encodeSave(RAW_SAVE))) === JSON.stringify(RAW_SAVE);
+  } catch (e) { return false; }
+}
+
+function importSave() {
+  const encoded = document.getElementById('import-box').value.trim();
+  if (!encoded) { toast('Cole o save exportado do jogo.', 'error'); return; }
+
+  try {
+    RAW_SAVE = decodeSave(encoded);
+    SAVE_DATA = buildView(RAW_SAVE);
+    HAS_SAVE = true;
+    renderAll();
+    pushHistory();
+    document.getElementById('save-filename').textContent = 'save colado';
+    document.getElementById('save-status').textContent = 'Save carregado';
+    document.getElementById('save-dot').style.background = 'var(--green)';
+    optimizerLoaded = false;
+    toast('Save importado.', 'success');
+    switchTab('dashboard');
+  } catch (err) {
+    toast('Não foi possível ler esse save: ' + err.message, 'error');
+  }
+}
+
+let encodedSave = '';
+
+function showClipboardModal() {
+  if (!requireSave()) return;
+  const modal = document.getElementById('clipboard-modal');
+  const preview = document.getElementById('clipboard-preview');
+  const btn = document.getElementById('copy-btn');
+
+  modal.classList.add('open');
+  btn.disabled = true;
+
+  try {
+    encodedSave = encodeSave(RAW_SAVE);
+    preview.textContent = encodedSave.slice(0, 260) + (encodedSave.length > 260 ? '…' : '');
+    btn.disabled = false;
+    btn.textContent = `Copiar (${fmt(encodedSave.length)} caracteres)`;
+  } catch (err) {
+    preview.textContent = 'Falha ao codificar: ' + err.message;
+  }
+}
+
+function exportSave() {
+  if (!requireSave()) return;
+  const blob = new Blob([encodeSave(RAW_SAVE)], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'clicker_heroes_edited_save.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Arquivo baixado.', 'success');
+}
+
+function maxGold() {
+  document.getElementById('qe-gold').value = '1e200';
+  toast('Ouro preenchido com 1e200 — clique em Aplicar.', 'gold');
+}
+
+function maxHeroSouls() {
+  document.getElementById('qe-hs').value = '1e100';
+  toast('Hero Souls preenchidos com 1e100 — clique em Aplicar.', 'gold');
+}
+
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  document.getElementById('save-dot').style.background = 'var(--red)';
+});
+
+document.getElementById('clipboard-modal').addEventListener('click', function (e) {
+  if (e.target === this) closeClipboardModal();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeClipboardModal(); closeSidebar(); }
+});
+</script>
+</body>
+</html>

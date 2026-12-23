@@ -1,0 +1,380 @@
+<div class="sidebar-backdrop" id="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+<div class="app-shell">
+
+  <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-badge">⚔ Save Editor</div>
+      <h1>Clicker Heroes</h1>
+      <p class="mono" id="save-filename">{{ save_name }}</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Visão geral</div>
+
+      <div class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2h5v5H2V2zm7 0h5v5H9V2zM2 9h5v5H2V9zm7 0h5v5H9V9z"/></svg>
+        Dashboard
+      </div>
+
+      <div class="nav-section-label">Entidades</div>
+
+      <div class="nav-item" data-tab="heroes" onclick="switchTab('heroes', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a3 3 0 100 6A3 3 0 008 1zM4 9a4 4 0 018 0v1H4V9z"/></svg>
+        Heróis
+        <span class="nav-badge" id="hero-count-badge">0</span>
+      </div>
+
+      <div class="nav-item" data-tab="ancients" onclick="switchTab('ancients', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4L8 1z"/></svg>
+        Ancients
+        <span class="nav-badge" id="ancient-count-badge">0</span>
+      </div>
+
+      <div class="nav-item" data-tab="outsiders" onclick="switchTab('outsiders', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        Outsiders
+      </div>
+
+      <div class="nav-section-label">Ferramentas</div>
+
+      <div class="nav-item" data-tab="optimizer" onclick="switchTab('optimizer', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M13 2H3a1 1 0 00-1 1v2l6 4 6-4V3a1 1 0 00-1-1zM2 7v6a1 1 0 001 1h10a1 1 0 001-1V7L8 11 2 7z"/></svg>
+        Otimizador
+        <span class="nav-badge" style="background:var(--purple-dim);color:var(--purple)">IA</span>
+      </div>
+
+      <div class="nav-item" data-tab="graphs" onclick="switchTab('graphs', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 12l4-4 3 3 4-5 3 2V14H1v-2z"/></svg>
+        Gráficos
+      </div>
+
+      <div class="nav-item" data-tab="editor" onclick="switchTab('editor', this)">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M11.5 2a1.5 1.5 0 012.122 2.121L5 12.743 2 14l1.258-3L11.5 2z"/></svg>
+        Importar / Exportar
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="save-indicator">
+        <div class="save-dot" id="save-dot"></div>
+        <span id="save-status">{% if load_error %}Sem save{% else %}Save carregado{% endif %}</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════ CONTEÚDO ═══════════════════ -->
+  <div>
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="toggleSidebar()" aria-label="Abrir menu">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4h12v1.5H2V4zm0 3.25h12v1.5H2v-1.5zM2 10.5h12V12H2v-1.5z"/></svg>
+        </button>
+        <div>
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+          <div class="topbar-subtitle" id="topbar-sub">Resumo do save atual</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="validateSave()" id="btn-validate">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 4v5a7 7 0 01-14 0V5L8 1z"/></svg>
+          Validar
+        </button>
+        <button class="btn btn-blue" onclick="showClipboardModal()" id="btn-clipboard">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h8a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2zm2 4h4v1H6V6zm0 3h4v1H6V9z"/></svg>
+          Copiar save
+        </button>
+        <button class="btn btn-gold" onclick="exportSave()" id="btn-export">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1v9M4 6l4 4 4-4M2 13h12v1H2z"/></svg>
+          Exportar
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="tab-panel active" id="tab-dashboard">
+
+      {% if load_error %}
+      <div class="banner banner--error">
+        <svg class="banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l7 13H1L8 1zm-.75 5v4h1.5V6h-1.5zm0 5v1.5h1.5V11h-1.5z"/></svg>
+        <div>
+          {{ load_error }}<br>
+          <span style="color:var(--text-muted)">Pasta procurada: <code>{{ game_folder }}</code></span>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="stats-grid">
+        <div class="stat-card stat-card--zone">
+          <div class="stat-label">Zona atual</div>
+          <div class="stat-value" id="stat-zone">—</div>
+          <div class="stat-sub" id="stat-zone-sub">Maior zona: —</div>
+        </div>
+        <div class="stat-card stat-card--gold">
+          <div class="stat-label">Ouro</div>
+          <div class="stat-value" id="stat-gold">—</div>
+          <div class="stat-sub" id="stat-rubies">Rubis: —</div>
+        </div>
+        <div class="stat-card stat-card--hs">
+          <div class="stat-label">Hero Souls</div>
+          <div class="stat-value" id="stat-hs">—</div>
+          <div class="stat-sub" id="stat-hs-sub">Gastos: —</div>
+        </div>
+        <div class="stat-card stat-card--as">
+          <div class="stat-label">Ancient Souls</div>
+          <div class="stat-value" id="stat-as">—</div>
+          <div class="stat-sub" id="stat-as-sub">Investidas: —</div>
+        </div>
+        <div class="stat-card stat-card--trans">
+          <div class="stat-label">Transcensões</div>
+          <div class="stat-value" id="stat-trans">—</div>
+          <div class="stat-sub" id="stat-htz">Ascensões na run: —</div>
+        </div>
+        <div class="stat-card stat-card--levels">
+          <div class="stat-label">Níveis de herói</div>
+          <div class="stat-value" id="stat-levels">—</div>
+          <div class="stat-sub" id="stat-gilds">Gilds: —</div>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Edição rápida</div>
+        <span class="chip chip--info">aceita 1e100</span>
+      </div>
+
+      <div class="editor-grid">
+        <div class="field-group">
+          <label class="field-label" for="qe-hs">Hero Souls</label>
+          <input class="field-input" type="text" id="qe-hs" placeholder="ex.: 1e100" autocomplete="off">
+          <span class="field-hint">Usado como base do otimizador de ancients</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-as">Ancient Souls</label>
+          <input class="field-input" type="text" id="qe-as" placeholder="ex.: 5000" autocomplete="off">
+          <span class="field-hint">Total gasto nos outsiders</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-zone">Zona</label>
+          <input class="field-input" type="text" id="qe-zone" placeholder="ex.: 4000" autocomplete="off">
+          <span class="field-hint">highestFinishedZonePersist</span>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="qe-gold">Ouro</label>
+          <input class="field-input" type="text" id="qe-gold" placeholder="ex.: 1e200" autocomplete="off">
+          <span class="field-hint">Guardado como texto no save</span>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-green" onclick="applyQuickEdit()" id="btn-quick">Aplicar alterações</button>
+        <button class="btn btn-gold" onclick="maxGold()">Ouro máximo</button>
+        <button class="btn btn-gold" onclick="maxHeroSouls()">Hero Souls máximo</button>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Histórico recente</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="history-count">0 snapshots</span>
+      </div>
+
+      <div class="timeline" id="history-timeline"></div>
+    </div>
+
+    <!-- ═══ HERÓIS ═══ -->
+    <div class="tab-panel" id="tab-heroes">
+      <div class="section-header">
+        <div class="section-title">Heróis</div>
+        <input class="field-input" style="width:220px;height:32px;font-size:12px" type="search"
+               placeholder="Filtrar heróis…" id="hero-search" oninput="renderHeroes(this.value)">
+      </div>
+      <div class="heroes-grid" id="heroes-grid"></div>
+    </div>
+
+    <!-- ═══ ANCIENTS ═══ -->
+    <div class="tab-panel" id="tab-ancients">
+      <div class="section-header">
+        <div class="section-title">Ancients</div>
+        <span class="mono" style="font-size:11px;color:var(--text-secondary)" id="hs-summary"></span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="ancients-table">
+          <thead>
+            <tr>
+              <th style="width:48px">ID</th>
+              <th>Nome</th>
+              <th style="width:90px">Nível</th>
+              <th style="width:120px">HS gastos</th>
+              <th>Efeito</th>
+              <th style="width:130px">Editar</th>
+            </tr>
+          </thead>
+          <tbody id="ancients-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ OUTSIDERS ═══ -->
+    <div class="tab-panel" id="tab-outsiders">
+      <div class="section-header">
+        <div class="section-title">Outsiders</div>
+        <span class="mono" style="font-size:11px;color:var(--text-secondary)" id="as-summary"></span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="outsiders-table">
+          <thead>
+            <tr>
+              <th style="width:48px">ID</th>
+              <th>Nome</th>
+              <th style="width:90px">Nível</th>
+              <th style="width:110px">AS gastas</th>
+              <th>Efeito</th>
+              <th style="width:130px">Editar</th>
+            </tr>
+          </thead>
+          <tbody id="outsiders-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══ OTIMIZADOR ═══ -->
+    <div class="tab-panel" id="tab-optimizer">
+      <div class="optimizer-header">
+        <div>
+          <div class="section-title">O que subir agora</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">
+            Recomendações calculadas a partir do seu save e do estilo de jogo
+          </div>
+        </div>
+        <div class="playstyle-tabs">
+          <div class="playstyle-tab active" data-ps="idle"   onclick="setPlaystyle('idle', this)">Idle</div>
+          <div class="playstyle-tab" data-ps="hybrid" onclick="setPlaystyle('hybrid', this)">Híbrido</div>
+          <div class="playstyle-tab" data-ps="active" onclick="setPlaystyle('active', this)">Active</div>
+        </div>
+      </div>
+
+      <div class="optimizer-results" id="optimizer-results">
+        <div class="empty-state">Carregando recomendações…</div>
+      </div>
+
+      <div style="margin-top:16px;display:none;gap:8px;flex-wrap:wrap" id="optimizer-actions">
+        <button class="btn btn-purple" onclick="runOptimizer()">Recalcular</button>
+        <button class="btn btn-green" onclick="applyOptimizer()" id="apply-optimizer-btn">
+          Aplicar recomendações
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ GRÁFICOS ═══ -->
+    <div class="tab-panel" id="tab-graphs">
+      <div class="section-header">
+        <div class="section-title">Evolução</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="charts-info"></span>
+      </div>
+      <div id="charts-empty" class="empty-state" style="display:none">
+        Ainda não há histórico suficiente. Cada alteração que você aplica grava um ponto —
+        volte aqui depois de algumas edições.
+      </div>
+      <div class="charts-grid" id="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-title">Zona</div>
+          <div class="chart-card-label">Progressão de zona por snapshot</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-zone"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Hero Souls</div>
+          <div class="chart-card-label">Escala logarítmica</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-hs"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Ancient Souls</div>
+          <div class="chart-card-label">Acúmulo entre transcensões</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-as"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Níveis de herói</div>
+          <div class="chart-card-label">Soma dos níveis e transcensões</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-trans"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ IMPORTAR / EXPORTAR ═══ -->
+    <div class="tab-panel" id="tab-editor">
+      <div class="section-header">
+        <div class="section-title">Importar save do jogo</div>
+      </div>
+
+      <div class="banner">
+        <svg class="banner-icon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm-.75 3h1.5v1.5h-1.5V4zm0 3h1.5v5h-1.5V7z"/></svg>
+        <div>
+          No jogo: <strong>Options → Export Save</strong>, copie o texto e cole abaixo.
+          Para devolver: <strong>Options → Import Save</strong> e cole o save copiado daqui.
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="import-box">Save exportado</label>
+        <textarea class="field-textarea" id="import-box"
+                  placeholder="7e8bb5a89f2842ac4af01b3b7e228592…" spellcheck="false"></textarea>
+        <span class="field-hint">Aceita o formato atual e saves antigos da versão Flash</span>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-blue" onclick="importSave()" id="btn-import">Importar save</button>
+        <button class="btn" onclick="document.getElementById('import-box').value=''">Limpar</button>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Validação</div>
+      </div>
+      <div class="validation-list" id="validation-list">
+        <div class="empty-state">Clique em “Validar” para conferir a estrutura do save.</div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="section-header">
+        <div class="section-title">Saída</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-blue" onclick="showClipboardModal()">Copiar para a área de transferência</button>
+        <button class="btn btn-gold" onclick="exportSave()">Gravar em exported_saves/</button>
+        <a class="btn" href="/export/download">Baixar .txt</a>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <span>Calculadora Clicker Heroes v{{ app_version }}</span>
+      <span>
+        <a href="https://github.com/RafaelPulzi/Calculadora-Clicker-Heroes" target="_blank" rel="noopener">GitHub</a>
+        · projeto não oficial, sem vínculo com a Playsaurus
+      </span>
+    </footer>
+
+  </div>
+</div>
+
+<!-- ═══ MODAL DE CLIPBOARD ═══ -->
+<div class="modal-backdrop" id="clipboard-modal">
+  <div class="modal">
+    <div class="modal-title">Save codificado</div>
+    <div class="modal-desc">
+      Cole em <strong>Options → Import Save</strong> dentro do Clicker Heroes.
+      Faça um backup do save original antes.
+    </div>
+    <div class="modal-code" id="clipboard-preview">Codificando…</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeClipboardModal()">Fechar</button>
+      <button class="btn btn-blue" id="copy-btn" onclick="doCopy()">Copiar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
