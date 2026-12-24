@@ -47,8 +47,9 @@ e devolve o save editado pronto para colar de volta no jogo.
 | Privacidade | nada sai do seu navegador | nada sai da sua máquina |
 
 As duas têm exatamente as mesmas telas e as mesmas contas — são geradas das
-mesmas fontes em `web_src/`. As capturas deste README são da versão local,
-rodando sobre um save real exportado do jogo.
+mesmas fontes em `web_src/`. As capturas deste README são da versão local.
+O save usado nelas tem valores de teste (zona 90, 1e100 Hero Souls, 28
+ancients invocados) para que todas as telas apareçam preenchidas.
 
 ## Instalação
 
@@ -81,10 +82,8 @@ export CH_SAVE_FOLDER=/caminho/para/export     # Linux / macOS
 
 ## Passo a passo
 
-Ao abrir, a tela começa zerada: nenhum save carregado, todos os cartões em 0 e
-o indicador no canto inferior esquerdo em **Sem save**.
-
-![Tela inicial, sem save carregado](docs/img/01-dashboard-vazio.jpg)
+Ao abrir sem nenhum save carregado, a tela começa zerada e o indicador no
+canto inferior esquerdo fica em **Sem save**.
 
 ### 1. Exportar o save do jogo
 
@@ -125,10 +124,10 @@ daquele herói. Heróis ainda não contratados aparecem como **Bloqueado**.
 
 ![Lista de heróis](docs/img/04-herois.jpg)
 
-**Ancients** mostra os ancients invocados, com nível, HS gastos e o efeito de
-cada um. No save usado neste teste nenhum ancient tinha sido invocado ainda
-depois da transcensão, então a lista aparece vazia — é o comportamento
-esperado, não um erro.
+**Ancients** lista os ancients invocados com sprite, nível, Hero Souls gastos
+e o efeito de cada um, com edição por linha. O cabeçalho mostra quanto já foi
+investido e quanto ainda está disponível. Ancients que você ainda não invocou
+não aparecem — o jogo só grava os que existem no save.
 
 ![Aba de ancients](docs/img/12-ancients.jpg)
 
@@ -155,7 +154,7 @@ hipótese. As definições ficam todas em
 [`docs/BUILDS-ENDGAME.md`](docs/BUILDS-ENDGAME.md) explica a derivação de
 cada uma.
 
-![Otimizador no estilo idle](docs/img/06-otimizador-idle.jpg)
+![Otimizador na build Idle, com o painel da build e as três colunas](docs/img/06-otimizador-idle.jpg)
 
 - **Heróis** — próxima contratação, onde colocar os gilds, quais heróis estão
   perto do próximo upgrade e quando Amenhotep nível 150 libera a Ascensão.
@@ -172,13 +171,16 @@ está no banco e o que já está investido.
 Trocar de build muda o plano inteiro. No **Active**, os ancients de clique
 entram no lugar dos de idle — Fragsworth, Juggernaut, Pluto e Bhaal aparecem
 no topo, e a divisão das AS acompanha. Na **Fronteira**, K'Ariqua sai do zero
-e Phandoryss encolhe.
+e Phandoryss encolhe. Nas builds experimentais o painel do topo troca o selo
+**CONSENSO** por **EXPERIMENTAL** e passa a mostrar a hipótese em teste: em
+**Equilíbrio Morgulis**, por exemplo, Morgulis sai de 3,35e98 para 2,32e99 no
+mesmo orçamento.
 
 Quando o plano **baixa** um outsider, é de propósito: Ancient Souls voltam
 inteiras no respec, que é grátis no jogo. Hero Souls não voltam, e por isso
 o plano nunca baixa um ancient.
 
-![Otimizador no estilo active](docs/img/07-otimizador-active.jpg)
+![Build experimental Equilíbrio Morgulis, com a hipótese e os passos](docs/img/07-otimizador-build.jpg)
 
 ### 6. Aplicar as recomendações
 
@@ -220,13 +222,17 @@ de histórico — aparece já na primeira visita:
 | Para onde vão os Hero Souls | a divisão do plano atual, em % do total |
 | Custo por nível de ancient | os quatro modelos de custo em escala logarítmica |
 
-![Gráficos de evolução](docs/img/09-graficos.jpg)
+![Evolução por snapshot e o preço de cada zona](docs/img/09-graficos.jpg)
+
+![Os demais gráficos de análise de end-game](docs/img/13-graficos-endgame.jpg)
 
 ### 8. Validar antes de exportar
 
-O botão **Validar**, no topo de qualquer tela, roda oito checagens de estrutura
-no save — incluindo a **codificação de ida e volta**, que codifica e decodifica
-o resultado e confere se bate.
+O botão **Validar**, no topo de qualquer tela, roda oito checagens de
+estrutura no save: presença das coleções de heróis, ancients e outsiders,
+zona e Ancient Souls numéricos, campo de ouro, transcensões não negativas e,
+por último, **Estrutura sem erros**, que concentra as verificações mais finas
+(tipos errados, zona negativa, herói com nível negativo).
 
 ![Validação com as oito checagens aprovadas](docs/img/11-validacao.jpg)
 
@@ -236,10 +242,12 @@ o resultado e confere se bate.
 
 ![Modal do save codificado](docs/img/10-copiar-save.jpg)
 
-Clique em **Copiar**, volte ao jogo e use **Options → Import Save**.
-A aba Importar / Exportar ainda oferece **Baixar arquivo do save** e
-**Baixar .txt** se preferir guardar em disco; na versão Flask o arquivo vai
-para `exported_saves/`.
+Clique em **Copiar**, volte ao jogo e use **Options → Import Save**. O jogo
+lê da área de transferência, então não copie mais nada entre uma coisa e
+outra — se o clipboard mudar, ele responde "Invalid save data".
+
+A aba Importar / Exportar ainda oferece **Gravar em exported_saves/** e
+**Baixar .txt** se preferir guardar em disco.
 
 > **Faça backup do save original antes de importar qualquer coisa no jogo.**
 
@@ -251,10 +259,10 @@ para `exported_saves/`.
 |---|---|
 | Dashboard | resumo do save e edição rápida dos valores principais |
 | Heróis | 54 heróis com nível, gilds, filtro por nome e edição por cartão |
-| Ancients | ancients invocados, HS gastos e efeito |
+| Ancients | ancients invocados, HS gastos, efeito e edição de nível |
 | Outsiders | 9 outsiders, AS gastas, efeito e edição de nível |
-| Otimizador | plano de upgrade por estilo de jogo, com aplicação em lote |
-| Gráficos | evolução por snapshot: zona, HS, AS e níveis de herói |
+| Otimizador | plano de upgrade por build, com o painel da build e aplicação em lote |
+| Gráficos | evolução por snapshot e sete gráficos de análise de end-game |
 | Importar / Exportar | entrada do save, validação, clipboard, arquivo e download |
 
 Botões fixos no topo: **Validar**, **Copiar save** e **Exportar**.
