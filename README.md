@@ -31,6 +31,7 @@ e devolve o save editado pronto para colar de volta no jogo.
 - [API](#api)
 - [Testes](#testes)
 - [Sobre as recomendações](#sobre-as-recomendações)
+- [Documentos](#documentos)
 - [Aviso](#aviso)
 
 ---
@@ -140,8 +141,19 @@ triangular, `n(n+1)/2`). O cabeçalho mostra quanto do total já está investido
 
 ### 5. Pedir o plano ao Otimizador
 
-É a parte principal. Escolha **idle**, **híbrido** ou **active** no alternador
-do topo e o painel responde o que subir, em três colunas.
+É a parte principal. Escolha uma **build** no seletor do topo e o painel
+responde o que subir, em três colunas.
+
+São oito: três clássicas (**Idle**, **Híbrido**, **Active**) e cinco
+experimentais (**Equilíbrio Morgulis**, **Colheita de AS**, **Supressão**,
+**Timer longo**, **Fronteira**). Logo abaixo do seletor aparece um painel
+com o que a build aposta, quando usar e os passos para construí-la no jogo.
+As experimentais são hipóteses a medir, não consenso da comunidade — cada
+uma diz explicitamente o que está apostando, para você poder derrubar a
+hipótese. As definições ficam todas em
+[`app/data/builds.py`](app/data/builds.py), e
+[`docs/BUILDS-ENDGAME.md`](docs/BUILDS-ENDGAME.md) explica a derivação de
+cada uma.
 
 ![Otimizador no estilo idle](docs/img/06-otimizador-idle.jpg)
 
@@ -157,9 +169,14 @@ O plano nunca estoura o orçamento: o que ele distribui é o total de Ancient
 Souls (ou de Hero Souls, no caso dos ancients) que você já tem, somando o que
 está no banco e o que já está investido.
 
-Trocar o estilo muda o plano inteiro. No **active**, os ancients de clique
+Trocar de build muda o plano inteiro. No **Active**, os ancients de clique
 entram no lugar dos de idle — Fragsworth, Juggernaut, Pluto e Bhaal aparecem
-no topo, e a divisão das AS acompanha.
+no topo, e a divisão das AS acompanha. Na **Fronteira**, K'Ariqua sai do zero
+e Phandoryss encolhe.
+
+Quando o plano **baixa** um outsider, é de propósito: Ancient Souls voltam
+inteiras no respec, que é grátis no jogo. Hero Souls não voltam, e por isso
+o plano nunca baixa um ancient.
 
 ![Otimizador no estilo active](docs/img/07-otimizador-active.jpg)
 
@@ -184,9 +201,24 @@ valor na mão.
 
 ### 7. Acompanhar nos gráficos
 
-**Gráficos** desenha a evolução de zona, Hero Souls (escala logarítmica),
-Ancient Souls e níveis de herói ao longo dos snapshots. Cada alteração aplicada
-grava um snapshot, então o gráfico vai ganhando pontos conforme você usa.
+**Gráficos** tem duas seções.
+
+**Evolução** desenha zona, Hero Souls (escala logarítmica), Ancient Souls e
+níveis de herói ao longo dos snapshots. Cada alteração aplicada grava um
+snapshot, então o gráfico vai ganhando pontos conforme você usa.
+
+**Análise de end-game** sai das fórmulas do jogo e do seu save, sem depender
+de histórico — aparece já na primeira visita:
+
+| Gráfico | O que responde |
+|---|---|
+| O preço de cada zona | quantas HS e AS cada zona custa, até o soft cap de 5.460.000 |
+| O mesmo orçamento, build a build | o que cada build faz de diferente com o seu saldo de hoje |
+| Saturação dos outsiders | quem trava (Chor'gorloth, Rhageist) e quem nunca trava (Borb, K'Ariqua) |
+| Transcendent Power | onde você está na curva e quanto falta para o teto de 25% |
+| Penalidades por zona | monstros, vida de boss, chance de primal e timer ao longo da progressão |
+| Para onde vão os Hero Souls | a divisão do plano atual, em % do total |
+| Custo por nível de ancient | os quatro modelos de custo em escala logarítmica |
 
 ![Gráficos de evolução](docs/img/09-graficos.jpg)
 
@@ -252,7 +284,10 @@ aceitos na importação.
 ├── templates/index.html # gerado — versão Flask
 ├── index.html           # gerado — versão web
 ├── static/              # sprites de heróis, ancients e outsiders
-├── docs/img/            # capturas usadas neste README
+├── docs/
+│   ├── ANALISE-BUGS.md   # levantamento de bugs e correções
+│   ├── BUILDS-ENDGAME.md # builds de end-game e protocolo de teste
+│   └── img/              # capturas usadas neste README
 ├── tests/               # suíte em pytest
 ├── config.py
 └── run.py
@@ -277,8 +312,10 @@ JavaScript, então não existe risco de as duas versões divergirem.
 | `/api/save` | GET | save atual já normalizado |
 | `/api/history` | GET | pontos do histórico |
 | `/api/validate` | GET | checagens de estrutura |
-| `/api/optimize?playstyle=idle` | GET | plano completo |
+| `/api/builds` | GET | catálogo de builds, com os passos de construção |
+| `/api/optimize?build=fronteira` | GET | plano completo (`playstyle=` ainda funciona) |
 | `/api/optimize/{heroes,ancients,outsiders}` | GET | plano por seção |
+| `/api/compare` | GET | o mesmo orçamento resolvido por todas as builds |
 | `/edit/stats` | POST | zona, ouro, HS, AS, rubis |
 | `/edit/{hero,ancient,outsider}` | POST | nível de uma entidade |
 | `/edit/bulk` | POST | várias mudanças de uma vez |
@@ -296,14 +333,42 @@ pytest
 
 ## Sobre as recomendações
 
-Os otimizadores usam fórmulas e proporções consolidadas pela comunidade, não
-um ótimo matemático provado. Os custos de ancients e outsiders são os do jogo;
-as proporções entre ancients e a divisão das Ancient Souls são heurísticas —
-um bom ponto de partida, e todas ajustáveis em `app/calculators/`.
+**Os custos são os do jogo, conferidos um a um.** Ancients usam quatro
+modelos diferentes, e não um só: triangular `n(n+1)/2 − 1` (Siyalatas,
+Libertas, Mammon, Mimzee, Pluto, Bhaal, Fragsworth, Argaiv), exponencial
+`2^(n+1) − 4` (Atman, Bubos, Dora, Kumawakamaru e os de habilidade),
+`n − 1` (Morgulis) e `0,4n^2,5 + 0,5n^1,5 + 0,125n^0,5` (Juggernaut,
+Nogardnit). O `spentHeroSouls` gravado no save inclui ainda o custo de
+invocação (1, 2, 4, 8, 16, 35 … HS; 184.161 no total).
 
-Os IDs de ancients e outsiders foram conferidos contra os sprites em `static/`
-e contra projetos de referência da comunidade. Se algum nome aparecer trocado
-no seu save, o ajuste é uma linha em `app/data/game_data.py`.
+**As proporções são heurísticas**, e ajustáveis em `app/calculators/`. O
+otimizador escolhe o modelo sozinho:
+
+| Situação | Modelo |
+|---|---|
+| até 1e12 Hero Souls | clássico — `Siyalatas ≈ √HS − 1`, os outros como fração do nível dele |
+| acima de 1e12 | ordem de grandeza — `nível = 10^(coef × log10 HS)` |
+| HZE abaixo de 150.000 | perfil de outsiders clássico |
+| HZE acima de 150.000 | perfil de end-game — Borb no alvo `HZE/5.000`, K'Ariqua e Orphalas entram |
+
+Em qualquer caso o plano **cabe no orçamento**: se os níveis ideais custarem
+mais Hero Souls do que você tem, tudo é reduzido proporcionalmente antes de
+Morgulis receber a sobra.
+
+Solomon, Khrysos, Thusia e Iris foram removidos do jogo e nunca entram no
+plano — aparecem marcados na tabela, com o nível preservado.
+
+Para a derivação completa, as builds de end-game e o protocolo de teste, veja
+**[docs/BUILDS-ENDGAME.md](docs/BUILDS-ENDGAME.md)**. Para o levantamento de
+bugs e o que foi corrigido, **[docs/ANALISE-BUGS.md](docs/ANALISE-BUGS.md)**.
+
+## Documentos
+
+| Arquivo | O que tem |
+|---|---|
+| [docs/BUILDS-ENDGAME.md](docs/BUILDS-ENDGAME.md) | onde fica o teto real do jogo, as cinco equações que governam o end-game, três builds para atacá-lo e como medir se funcionaram |
+| [docs/ANALISE-BUGS.md](docs/ANALISE-BUGS.md) | varredura completa do projeto: 23 problemas encontrados, como foram confirmados e o que mudou |
+| [CHANGELOG.md](CHANGELOG.md) | histórico de versões |
 
 ## Aviso
 

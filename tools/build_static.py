@@ -16,45 +16,12 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "web_src")
 sys.path.insert(0, ROOT)
 
+from tools.gamedata_js import game_data_js  # noqa: E402
+
 
 def read(name: str) -> str:
     with open(os.path.join(SRC, name), encoding="utf-8") as fh:
         return fh.read()
-
-
-def game_data_js() -> str:
-    from app.calculators.ancient_calc import (
-        LOG_SCALED, RATIO_TO_MAIN, SOLOMON_COEF, SOLOMON_EXP,
-    )
-    from app.calculators.hero_calc import (
-        ASCENSION_HERO_ID, ASCENSION_HERO_LEVEL, UPGRADE_MILESTONES,
-    )
-    from app.calculators.outsider_calc import BASELINE, BORB_MIN_HZE, RATIOS
-    from app.data import game_data as g
-
-    def const(name, value):
-        return f"const {name} = {json.dumps(value, ensure_ascii=False)};\n"
-
-    out = "// Gerado por tools/build_static.py a partir de app/ — não editar à mão.\n"
-    out += const("HERO_NAMES", g.HERO_NAMES)
-    out += const("ANCIENT_NAMES", g.ANCIENT_NAMES)
-    out += const("ANCIENT_EFFECTS", g.ANCIENT_EFFECTS)
-    out += const("OUTSIDER_NAMES", g.OUTSIDER_NAMES)
-    out += const("OUTSIDER_EFFECTS", g.OUTSIDER_EFFECTS)
-    out += const("ANCIENT_LINEAR_COST", sorted(g.ANCIENT_LINEAR_COST))
-    out += const("OUTSIDER_LINEAR_COST", sorted(g.OUTSIDER_LINEAR_COST))
-    out += const("OUTSIDER_SOFT_CAP", g.OUTSIDER_SOFT_CAP)
-    out += const("SKILL_ANCIENTS", sorted(g.SKILL_ANCIENTS))
-    out += const("OUT_RATIOS", RATIOS)
-    out += const("OUT_BASELINE", BASELINE)
-    out += const("BORB_MIN_HZE", BORB_MIN_HZE)
-    out += const("ANC_RATIOS", RATIO_TO_MAIN)
-    out += const("ANC_LOG", LOG_SCALED)
-    out += f"const SOLOMON_COEF = {SOLOMON_COEF}, SOLOMON_EXP = {SOLOMON_EXP};\n"
-    out += const("MILESTONES", list(UPGRADE_MILESTONES))
-    out += (f"const ASCENSION_HERO_ID = {ASCENSION_HERO_ID}, "
-            f"ASCENSION_HERO_LEVEL = {ASCENSION_HERO_LEVEL};\n")
-    return out
 
 
 def shared_ui_js() -> str:
@@ -70,11 +37,19 @@ def shared_ui_js() -> str:
     src = re.sub(r"/\[[^\]]*\]/[gimsuy]*", stash, raw)
 
     wanted = [
-        "fmt", "esc", "busy", "switchTab", "toggleSidebar", "closeSidebar",
+        "fmt", "esc", "sprite", "busy", "switchTab", "toggleSidebar", "closeSidebar",
         "renderDashboard", "renderHistory", "renderHeroes", "startHeroEdit",
         "cancelHeroEdit", "renderAncients", "renderOutsiders", "renderPlan",
-        "renderHeroPlan", "renderLevelCard", "loadCharts", "toast", "renderAll",
-        "closeClipboardModal", "doCopy",
+        "renderHeroPlan", "renderLevelCard", "loadCharts", "loadHistoryCharts",
+        "toast", "renderAll", "closeClipboardModal", "doCopy",
+        # Builds
+        "buildCatalog", "buildById", "fillBuildSelect", "setBuild", "setPlaystyle",
+        "renderBuildGuide",
+        # Análise de end-game
+        "egColor", "egBase", "egDraw", "dpsExponent", "zonesPerDecade", "logHsForZone",
+        "penaltyAt", "outsiderLevelFor", "outsiderEffect", "ancientCostModel",
+        "loadEndgameCharts", "egProjection", "egPenalties", "egTranscendentPower",
+        "egSaturation", "egCostModels", "egAllocation", "egBuildComparison",
     ]
 
     def grab(name: str) -> str:

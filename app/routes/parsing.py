@@ -5,8 +5,12 @@ from app.data.game_data import (
     ANCIENT_NAMES,
     OUTSIDER_EFFECTS,
     OUTSIDER_NAMES,
+    REMOVED_ANCIENTS,
+    ancient_image,
     ancient_name,
+    hero_image,
     hero_name,
+    outsider_image,
     outsider_name,
 )
 from app.utils.numbers import to_float
@@ -28,6 +32,7 @@ def parse_heroes(data: dict) -> list[dict]:
         heroes.append({
             "id": hero_id,
             "name": hero_name(hero_id),
+            "image": hero_image(hero_id),
             "level": _int(hero.get("level", 0)),
             "epicLevel": _int(hero.get("epicLevel", 0)),
             "locked": bool(hero.get("locked", False)),
@@ -45,9 +50,11 @@ def parse_ancients(data: dict) -> list[dict]:
         ancients.append({
             "id": ancient_id,
             "name": ancient_name(ancient_id),
+            "image": ancient_image(ancient_id),
             "effect": ANCIENT_EFFECTS.get(ancient_id, ""),
+            "removed": ancient_id in REMOVED_ANCIENTS,
             "level": _int(ancient.get("level", 0)),
-            "spentHeroSouls": str(ancient.get("spentHeroSouls", 0)),
+            "spentHeroSouls": _big(ancient.get("spentHeroSouls")),
         })
     ancients.sort(key=lambda a: -a["level"])
     return ancients
@@ -66,6 +73,7 @@ def parse_outsiders(data: dict) -> list[dict]:
         outsiders.append({
             "id": outsider_id,
             "name": outsider_name(outsider_id),
+            "image": outsider_image(outsider_id),
             "effect": OUTSIDER_EFFECTS.get(outsider_id, ""),
             "level": _int(outsider.get("level", 0)),
             "spentAS": _int(outsider.get("spentAncientSouls", 0)),
@@ -75,6 +83,7 @@ def parse_outsiders(data: dict) -> list[dict]:
             outsiders.append({
                 "id": outsider_id,
                 "name": outsider_name(outsider_id),
+                "image": outsider_image(outsider_id),
                 "effect": OUTSIDER_EFFECTS.get(outsider_id, ""),
                 "level": 0,
                 "spentAS": 0,
@@ -83,16 +92,24 @@ def parse_outsiders(data: dict) -> list[dict]:
     return outsiders
 
 
+def _big(value, default: str = "0") -> str:
+    """Número gigante do save como texto. ``None``/vazio viram ``default``."""
+    if value is None or value == "":
+        return default
+    return str(value)
+
+
 def parse_stats(data: dict) -> dict:
     heroes = parse_heroes(data)
     return {
         "zone": _int(data.get("highestFinishedZonePersist", 0)),
         "highestZone": _int(data.get("transcendentHighestFinishedZone", 0)),
         "pretransHZ": _int(data.get("pretranscendentHighestFinishedZone", 0)),
-        "heroSouls": str(data.get("heroSouls", 0)),
-        "heroSoulsSpent": str(data.get("heroSoulsSpent", 0)),
+        "heroSouls": _big(data.get("heroSouls")),
+        "heroSoulsSpent": _big(data.get("heroSoulsSpent")),
         "ancientSouls": _int(data.get("ancientSoulsTotal", 0)),
-        "gold": str(data.get("gold", 0)),
+        "ancientSoulsAvailable": _int(data.get("ancientSouls", 0)),
+        "gold": _big(data.get("gold")),
         "transcensions": _int(data.get("numberOfTranscensions", 0)),
         "ascensions": _int(data.get("numAscensionsThisTranscension", 0)),
         "rubies": _int(data.get("rubies", 0)),

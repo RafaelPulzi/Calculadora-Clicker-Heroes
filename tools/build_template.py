@@ -4,9 +4,13 @@
     python tools/build_template.py
 """
 import os
+import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "web_src")
+sys.path.insert(0, ROOT)
+
+from tools.gamedata_js import game_data_js  # noqa: E402
 
 
 def read(name: str) -> str:
@@ -38,6 +42,8 @@ def main() -> None:
 window.__SAVE_DATA__    = {{{{ save_data | tojson }}}};
 window.__SAVE_HISTORY__ = {{{{ history | tojson }}}};
 </script>
+<script>
+{game_data_js()}</script>
 <script>
 {read("app.js")}</script>
 </body>

@@ -1376,23 +1376,111 @@ body {
   }
 }
 
-/* ─── Cartões de herói: nome legível, meta em uma linha ───── */
+/* ─── Cartões de herói ─────────────────────────────────────
+   O nome é cortado em duas linhas. `-webkit-line-clamp` só corta de
+   verdade com `overflow: hidden`; com `overflow: visible` a terceira
+   linha vazava por cima do "ID · Gilds" logo abaixo.
+   Os cartões têm altura mínima fixa para a grade não ficar irregular
+   entre nomes de uma e de duas linhas.                                */
 
-.heroes-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.heroes-grid {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.hero-card {
+  min-height: 74px;
+  padding: 12px 14px;
+  gap: 12px;
+  align-items: center;
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
 
 .hero-name {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
+  margin-bottom: 0;
   line-height: 1.25;
+  max-height: 2.5em;          /* exatamente duas linhas */
+  white-space: normal;
+  text-overflow: ellipsis;
+  overflow: hidden;           /* indispensável para o line-clamp cortar */
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
 }
 
-.hero-meta { white-space: nowrap; }
-.hero-info { min-width: 0; }
+.hero-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.hero-avatar,
+.hero-level-badge,
+.hero-edit-btn,
+.hero-card .inline-edit { flex-shrink: 0; }
+
+/* ─── Sprite nas tabelas de ancients e outsiders ──────────── */
+
+.entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.entity-sprite {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  object-fit: contain;
+  padding: 2px;
+}
+
+.entity-label { min-width: 0; flex: 1; }
+
+.entity-name {
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: break-word;   /* quebra só quando a palavra não cabe */
+  hyphens: none;
+}
+
+.entity-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
+.optimizer-row .entity-sprite { width: 24px; height: 24px; }
+.optimizer-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.optimizer-name > span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 560px) {
+  .entity-sprite { display: none; }
+}
 
 /* ─── Barra de orçamento: rótulo sem quebrar ──────────────── */
 
@@ -1403,6 +1491,105 @@ body {
 
 .section-divider + .section-header { margin-top: 4px; }
 .timeline { margin-top: 4px; }
+
+/* ─── Números gigantes nos cartões do dashboard ────────────
+   "1.00e+100" não cabia em 22px e vazava para fora do cartão.  */
+
+.stats-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+.stat-card { min-width: 0; overflow: hidden; }
+
+.stat-value {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-value.is-long { font-size: 17px; letter-spacing: -0.02em; }
+
+.stat-sub,
+.stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Seletor de builds ───────────────────────────────────────────── */
+.build-picker {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.build-picker-label {
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--text-muted); white-space: nowrap;
+}
+.build-select {
+  appearance: none; -webkit-appearance: none;
+  background: var(--bg-card); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 30px 7px 11px; font: inherit; font-size: 12.5px;
+  cursor: pointer; max-width: 240px; min-width: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5 10 4.5' fill='none' stroke='%238b8b9e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+  background-size: 12px;
+}
+.build-select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+/* ── Painel "como construir" ─────────────────────────────────────── */
+.build-guide {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 15px 17px; margin-bottom: 14px;
+}
+.build-guide-head {
+  display: flex; align-items: baseline; gap: 9px;
+  flex-wrap: wrap; margin-bottom: 3px;
+}
+.build-guide-title { font-size: 15px; font-weight: 700; }
+.build-guide-flag {
+  font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+}
+.build-guide-flag.is-exp {
+  background: rgba(214, 158, 46, .16); color: #e0ad4e;
+  border: 1px solid rgba(214, 158, 46, .32);
+}
+.build-guide-flag.is-std {
+  background: rgba(99, 179, 237, .14); color: #7cc1f0;
+  border: 1px solid rgba(99, 179, 237, .3);
+}
+.build-guide-summary {
+  font-size: 12.5px; color: var(--text-secondary); line-height: 1.5;
+}
+.build-guide-meta {
+  font-size: 11.5px; color: var(--text-muted);
+  line-height: 1.55; margin-top: 8px;
+}
+.build-guide-meta b { color: var(--text-secondary); font-weight: 600; }
+.build-guide-steps {
+  margin: 12px 0 0; padding: 0; list-style: none;
+  counter-reset: build-step;
+}
+.build-guide-steps li {
+  counter-increment: build-step;
+  position: relative; padding: 0 0 0 26px; margin-bottom: 7px;
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+}
+.build-guide-steps li::before {
+  content: counter(build-step);
+  position: absolute; left: 0; top: 1px;
+  width: 17px; height: 17px; border-radius: 5px;
+  background: var(--bg-card-hover); color: var(--text-muted);
+  font-size: 9.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.build-guide-steps li:last-child { margin-bottom: 0; }
+
+/* ── Gráficos de end-game ────────────────────────────────────────── */
+.chart-card-wide { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .build-picker { width: 100%; }
+  .build-select { max-width: none; flex: 1; }
+}
 </style>
 </head>
 <body>
@@ -1616,7 +1803,7 @@ body {
           <thead>
             <tr>
               <th style="width:48px">ID</th>
-              <th>Nome</th>
+              <th style="min-width:180px">Nome</th>
               <th style="width:90px">Nível</th>
               <th style="width:120px">HS gastos</th>
               <th>Efeito</th>
@@ -1639,7 +1826,7 @@ body {
           <thead>
             <tr>
               <th style="width:48px">ID</th>
-              <th>Nome</th>
+              <th style="min-width:180px">Nome</th>
               <th style="width:90px">Nível</th>
               <th style="width:110px">AS gastas</th>
               <th>Efeito</th>
@@ -1657,15 +1844,16 @@ body {
         <div>
           <div class="section-title">O que subir agora</div>
           <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">
-            Recomendações calculadas a partir do seu save e do estilo de jogo
+            Recomendações calculadas a partir do seu save e da build escolhida
           </div>
         </div>
-        <div class="playstyle-tabs">
-          <div class="playstyle-tab active" data-ps="idle"   onclick="setPlaystyle('idle', this)">Idle</div>
-          <div class="playstyle-tab" data-ps="hybrid" onclick="setPlaystyle('hybrid', this)">Híbrido</div>
-          <div class="playstyle-tab" data-ps="active" onclick="setPlaystyle('active', this)">Active</div>
+        <div class="build-picker">
+          <label class="build-picker-label" for="build-select">Build</label>
+          <select id="build-select" class="build-select" onchange="setBuild(this.value)"></select>
         </div>
       </div>
+
+      <div id="build-guide"></div>
 
       <div class="optimizer-results" id="optimizer-results">
         <div class="empty-state">Carregando recomendações…</div>
@@ -1709,6 +1897,62 @@ body {
           <div class="chart-card-title">Níveis de herói</div>
           <div class="chart-card-label">Soma dos níveis e transcensões</div>
           <div class="chart-canvas-wrap"><canvas id="chart-trans"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:26px">
+        <div class="section-title">Análise de end-game</div>
+        <span class="mono" style="font-size:10px;color:var(--text-muted)" id="endgame-info"></span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin:-6px 0 14px">
+        Calculado a partir das fórmulas do jogo e do seu save — não depende de histórico.
+        As linhas tracejadas marcam onde você está hoje.
+      </div>
+      <div class="charts-grid" id="endgame-grid">
+        <div class="chart-card chart-card-wide">
+          <div class="chart-card-title">O preço de cada zona</div>
+          <div class="chart-card-label">
+            Hero Souls e Ancient Souls necessárias, até o soft cap de 5.460.000
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-proj"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">O mesmo orçamento, build a build</div>
+          <div class="chart-card-label">
+            O que cada build faz de diferente com as suas HS e AS de hoje
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-builds"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Saturação dos outsiders</div>
+          <div class="chart-card-label">
+            Quem trava e quem continua rendendo conforme as AS entram
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-marginal"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Transcendent Power</div>
+          <div class="chart-card-label">25 − 23·e^(−0,0003·AS), teto em 25%</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-tp"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Penalidades por zona</div>
+          <div class="chart-card-label">
+            O que o jogo acrescenta a cada 500 zonas
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-penalty"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Para onde vão os Hero Souls</div>
+          <div class="chart-card-label">Divisão do plano atual, em % do total</div>
+          <div class="chart-canvas-wrap"><canvas id="chart-alloc"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-title">Custo por nível de ancient</div>
+          <div class="chart-card-label">
+            Os quatro modelos do jogo, em escala logarítmica
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-costs"></canvas></div>
         </div>
       </div>
     </div>
@@ -1762,7 +2006,7 @@ body {
     </div>
 
     <footer class="app-footer">
-      <span>Calculadora Clicker Heroes v1.0.0</span>
+      <span>Calculadora Clicker Heroes v1.2.0</span>
       <span>
         <a href="https://github.com/RafaelPulzi/Calculadora-Clicker-Heroes" target="_blank" rel="noopener">GitHub</a>
         · projeto não oficial, sem vínculo com a Playsaurus
@@ -1791,24 +2035,46 @@ body {
 <div class="toast-container" id="toast-container"></div>
 
 <script>
-// Gerado por tools/build_static.py a partir de app/ — não editar à mão.
+// Gerado por tools/gamedata_js.py a partir de app/ — não editar à mão.
 const HERO_NAMES = {"1": "Cid, the Helpful Adventurer", "2": "Treebeast", "3": "Ivan, the Drunken Brawler", "4": "Brittany, Beach Princess", "5": "The Wandering Fisherman", "6": "Betty Clicker", "7": "The Masked Samurai", "8": "Leon", "9": "The Great Forest Seer", "10": "Alexa, Assassin", "11": "Natalia, Ice Apprentice", "12": "Mercedes, Duchess of Blades", "13": "Bobby, Bounty Hunter", "14": "Broyle Lindeoven, Fire Mage", "15": "Sir George II, King's Guard", "16": "King Midas", "17": "Referi Jerator, Ice Wizard", "18": "Abaddon", "19": "Ma Zhu", "20": "Amenhotep", "21": "Beastlord", "22": "Athena, Goddess of War", "23": "Aphrodite, Goddess of Love", "24": "Shinatobe, Wind Deity", "25": "Grant, The General", "26": "Frostleaf", "27": "Dread Knight", "28": "Atlas", "29": "Terra", "30": "Phthalo", "31": "Orntchya Gladeye, Didensy Banana", "32": "Lilin", "33": "Cadmia", "34": "Alabaster", "35": "Astraea", "36": "Chiron", "37": "Moloch", "38": "Bomber Max", "39": "Gog", "40": "Wepwawet", "41": "Tsuchi", "42": "Skogur", "43": "Moeru", "44": "Zilar", "45": "Madzi", "46": "Xavira", "47": "Cadu, Tomb Guardian", "48": "Ceus, Tomb Guardian", "49": "The Maw", "50": "Yachiyl, The Primordial Soul", "51": "Ace Scout Rose", "52": "Ace Scout Sophia", "53": "Ace Scout Blanche", "54": "Ace Scout Dorothy"};
 const ANCIENT_NAMES = {"3": "Solomon", "4": "Libertas", "5": "Siyalatas", "6": "Khrysos", "7": "Thusia", "8": "Mammon", "9": "Mimzee", "10": "Pluto", "11": "Dogcog", "12": "Fortuna", "13": "Atman", "14": "Dora", "15": "Bhaal", "16": "Morgulis", "17": "Chronos", "18": "Bubos", "19": "Fragsworth", "20": "Vaagur", "21": "Kumawakamaru", "22": "Chawedo", "23": "Hecatoncheir", "24": "Berserker", "25": "Sniperino", "26": "Kleptos", "27": "Energon", "28": "Argaiv", "29": "Juggernaut", "30": "Iris", "31": "Revolc", "32": "Nogardnit"};
-const ANCIENT_EFFECTS = {"3": "+5% a +1% Hero Souls por boss primal, por nível", "4": "+25% a +15% de ouro em idle, por nível", "5": "+25% a +15% de DPS em idle, por nível", "6": "Ouro inicial após ascensão", "7": "Melhora a habilidade Metal Detector", "8": "+5% de todo o ouro, por nível", "9": "+50% de ouro de baús, por nível", "10": "+15% de ouro de bosses primais, por nível", "11": "-2% no custo de upgrade de heróis, por nível", "12": "+2.5% de chance de ouro x10, por nível", "13": "+ chance de boss primal, por nível", "14": "+20% de chance de monstro com tesouro, por nível", "15": "+15% de dano crítico, por nível", "16": "+11% de DPS por Hero Soul gasto nele", "17": "+5s no tempo de luta contra boss, por nível", "18": "- multiplicador de vida dos bosses, por nível", "19": "+20% de dano de clique, por nível", "20": "-5% no cooldown das habilidades, por nível", "21": "-1 monstro por zona, por nível", "22": "+2s em Clickstorm", "23": "+2s em Powersurge", "24": "+2s em Super Clicks", "25": "+2s em Lucky Strikes", "26": "+2s em Metal Detector", "27": "+2s em Golden Clicks", "28": "+15% no bônus de gild, por nível", "29": "+1% de DPS por nível enquanto clica", "30": "Começa a run em uma zona mais alta", "31": "+ chance de rubi dobrado em clickables", "32": "+10% de DPS por Auto Clicker ocioso, por nível"};
+const ANCIENT_EFFECTS = {"3": "[removido do jogo] +5% a +1% Hero Souls por boss primal, por nível", "4": "+25% a +15% de ouro em idle, por nível", "5": "+25% a +15% de DPS em idle, por nível", "6": "[removido do jogo] Ouro inicial após ascensão (nível máx. 10)", "7": "[removido do jogo] +% vida dos baús durante Golden Clicks", "8": "+5% de todo o ouro, por nível", "9": "+50% de ouro de baús, por nível", "10": "+% de ouro vindo de Golden Clicks, por nível", "11": "-2% no custo de upgrade de heróis, por nível", "12": "+2.5% de chance de ouro x10, por nível", "13": "+ chance de boss primal, por nível", "14": "+20% de chance de monstro com tesouro, por nível", "15": "+15% de dano crítico, por nível", "16": "+11% de DPS por Hero Soul gasto nele", "17": "+5s no tempo de luta contra boss, por nível", "18": "- multiplicador de vida dos bosses, por nível", "19": "+20% de dano de clique, por nível", "20": "-5% no cooldown das habilidades, por nível", "21": "-1 monstro por zona, por nível", "22": "+2s em Clickstorm", "23": "+2s em Super Clicks", "24": "+2s em Powersurge", "25": "+2s em Lucky Strikes", "26": "+2s em Golden Clicks", "27": "+2s em Metal Detector", "28": "+2% de DPS de gild por gild, por nível", "29": "+0.01% de DPS por combo de cliques, por nível", "30": "[removido do jogo] +1 zona inicial disponível após ascender", "31": "+ chance de rubi dobrado em clickables", "32": "+10% de DPS por Auto Clicker ocioso, por nível"};
 const OUTSIDER_NAMES = {"1": "Xyliqil", "2": "Chor'gorloth", "3": "Phandoryss", "5": "Ponyboy", "6": "Borb", "7": "Rhageist", "8": "K'Ariqua", "9": "Orphalas", "10": "Sen-Akhan"};
 const OUTSIDER_EFFECTS = {"1": "Melhora os bônus de idle", "2": "Reduz o custo dos ancients (-5% por nível, cumulativo)", "3": "+100% de DPS por nível (custo linear: 1 AS/nível)", "5": "Mais Hero Souls de bosses primais", "6": "Melhora Kumawakamaru (menos monstros por zona)", "7": "Melhora Atman (chance de primal)", "8": "Melhora Bubos (vida dos bosses)", "9": "Melhora Chronos (tempo de boss)", "10": "Melhora Dora (monstros com tesouro)"};
+const ANCIENT_IMAGES = {"3": "static/ancients/Ancient0003.png", "4": "static/ancients/Ancient0004.png", "5": "static/ancients/Ancient0005.png", "6": "static/ancients/Ancient0006.png", "7": "static/ancients/Ancient0007.png", "8": "static/ancients/Ancient0008.png", "9": "static/ancients/Ancient0009.png", "10": "static/ancients/Ancient0010.png", "11": "static/ancients/Ancient0011.png", "12": "static/ancients/Ancient0012.png", "13": "static/ancients/Ancient0013.png", "14": "static/ancients/Ancient0014.png", "15": "static/ancients/Ancient0015.png", "16": "static/ancients/Ancient0016.png", "17": "static/ancients/Ancient0017.png", "18": "static/ancients/Ancient0018.png", "19": "static/ancients/Ancient0019.png", "20": "static/ancients/Ancient0020.png", "21": "static/ancients/Ancient0021.png", "22": "static/ancients/Ancient0022.png", "23": "static/ancients/Ancient0023.png", "24": "static/ancients/Ancient0024.png", "25": "static/ancients/Ancient0025.png", "26": "static/ancients/Ancient0026.png", "27": "static/ancients/Ancient0027.png", "28": "static/ancients/Ancient0028.png", "29": "static/ancients/Ancient0029.png", "30": "static/ancients/Ancient0030.png", "31": "static/ancients/Ancient0031.png", "32": "static/ancients/Ancient0032.png"};
+const OUTSIDER_IMAGES = {"1": "static/outsiders/Outsider0001.png", "2": "static/outsiders/Outsider0002.png", "3": "static/outsiders/Outsider0003.png", "5": "static/outsiders/Outsider0005.png", "6": "static/outsiders/Outsider0006.png", "7": "static/outsiders/Outsider0007.png", "8": "static/outsiders/Outsider0008.png", "9": "static/outsiders/Outsider0009.png", "10": "static/outsiders/Outsider0010.png"};
+const ANCIENT_COST_MODEL = {"4": "triangular", "5": "triangular", "8": "triangular", "9": "triangular", "10": "triangular", "15": "triangular", "19": "triangular", "28": "triangular", "11": "exponencial", "12": "exponencial", "13": "exponencial", "14": "exponencial", "17": "exponencial", "18": "exponencial", "20": "exponencial", "21": "exponencial", "22": "exponencial", "23": "exponencial", "24": "exponencial", "25": "exponencial", "26": "exponencial", "27": "exponencial", "31": "exponencial", "16": "morgulis", "29": "potencia", "32": "potencia", "3": "triangular", "6": "triangular", "7": "triangular", "30": "exponencial"};
+const ANCIENT_SUMMON_COSTS = [1, 2, 4, 8, 16, 35, 70, 125, 250, 500, 800, 1200, 1700, 2200, 2750, 3400, 4100, 5000, 6000, 7500, 10000, 12500, 16000, 25000, 35000, 50000];
+const REMOVED_ANCIENTS = [3, 6, 7, 30];
+const ANCIENT_MAX_LEVEL = {"6": 10};
+const OUTSIDER_MAX_LEVEL = {"2": 150};
 const ANCIENT_LINEAR_COST = [16];
 const OUTSIDER_LINEAR_COST = [3];
 const OUTSIDER_SOFT_CAP = {"2": 60};
-const SKILL_ANCIENTS = [6, 7, 20, 22, 23, 24, 25, 26, 27, 30, 31];
+const SKILL_ANCIENTS = [20, 22, 23, 24, 25, 26, 27, 31];
+const BUILDS = {"idle": {"label": "Idle", "short": "Idle", "experimental": false, "main": 5, "summary": "O consenso da comunidade para quem deixa o jogo rodando.", "when": "Padrão. Serve em qualquer fase e é a linha de base para comparar as builds experimentais.", "hypothesis": "", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6}, "support_share": 0.1, "main_share": null, "outsiders": {"6": 0.38, "8": 0.24, "3": 0.18, "5": 0.12, "10": 0.05, "9": 0.03}, "outsiders_classic": {"3": 0.34, "5": 0.18, "6": 0.3, "7": 0.1, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Siyalatas, Libertas, Mammon, Mimzee e Argaiv na mesma ordem de grandeza.", "Nogardnit um pouco atrás — só rende com Auto Clickers ociosos.", "Atman e Kumawakamaru até a assíntota; o resto do suporte acompanha.", "Morgulis recebe tudo o que sobrar, sempre por último."]}, "hybrid": {"label": "Híbrido", "short": "Híbrido", "experimental": false, "main": 19, "summary": "Clica nos bosses e deixa idle no farm.", "when": "Quando você acompanha a run mas não fica clicando o tempo todo.", "hypothesis": "", "ratio": {"5": 0.7, "4": 0.65, "19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93}, "oom": {"5": 0.5, "4": 0.5, "19": 0.5, "15": 0.5, "29": 0.4, "32": 0.4, "8": 0.5, "9": 0.5, "10": 0.5, "28": 0.5}, "support": {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6}, "support_share": 0.1, "main_share": null, "outsiders": {"6": 0.34, "8": 0.22, "3": 0.24, "5": 0.12, "10": 0.05, "9": 0.03}, "outsiders_classic": {"3": 0.4, "5": 0.2, "6": 0.22, "7": 0.1, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Fragsworth e Siyalatas lado a lado.", "Bhaal acompanha Fragsworth; Juggernaut fica uma ordem de grandeza atrás.", "Pluto entra porque os Golden Clicks passam a valer.", "Morgulis por último."]}, "active": {"label": "Active", "short": "Active", "experimental": false, "main": 19, "summary": "Build de clique, com auto clicker em cima do boss.", "when": "Quando você usa Auto Clickers nos heróis e não em idle.", "hypothesis": "", "ratio": {"19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93, "10": 0.8}, "oom": {"19": 0.5, "15": 0.5, "29": 0.4, "8": 0.5, "9": 0.5, "10": 0.5, "28": 0.5}, "support": {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6}, "support_share": 0.1, "main_share": null, "outsiders": {"6": 0.3, "8": 0.2, "3": 0.3, "5": 0.12, "10": 0.05, "9": 0.03}, "outsiders_classic": {"3": 0.46, "5": 0.22, "6": 0.14, "7": 0.1, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Fragsworth é o principal; Siyalatas e Libertas ficam fora.", "Bhaal acompanha Fragsworth, Juggernaut um pouco atrás.", "Auto Clickers todos nos heróis, nenhum ocioso.", "Morgulis por último."]}, "colheita": {"label": "Colheita de Ancient Souls", "short": "Colheita", "experimental": true, "main": 5, "summary": "Abre mão de zona para maximizar Ancient Souls por hora.", "when": "Transcendent Power abaixo de 24% (menos de ~25.000 AS). É a fase em que nada rende mais do que AS.", "hypothesis": "AS = 5·log10(HS) é logarítmico: o que maximiza AS por hora não é a run mais longa, é a mais frequente. Abaixo de 25.000 AS esta build deve bater qualquer outra em AS/hora, mesmo perdendo HZE no curto prazo.", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"21": 3.0, "13": 3.0, "14": 1.5, "11": 1.0, "12": 1.0, "17": 0.4, "18": 0.4}, "support_share": 0.05, "main_share": 0.82, "outsiders": {"5": 0.4, "3": 0.25, "6": 0.25, "10": 0.06, "8": 0.02, "9": 0.02}, "outsiders_classic": {"5": 0.4, "3": 0.3, "6": 0.22, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Transcenda a cada 3–4 ascensões que gerem AS novas — não espere a run longa.", "Marque sempre 'Respec on Transcension': as AS voltam inteiras.", "Ponyboy é a prioridade das AS: entra como (1 + 10·nível²) nos Hero Souls primais, é o único efeito quadrático do jogo.", "Atman e Kumawakamaru na assíntota — primal garantido e zona rápida.", "Deixe Bubos e Chronos no mínimo: boss lento não importa quando a run é curta.", "Pare quando o TP passar de 24% e troque para Supressão ou Fronteira."]}, "equilibrio": {"label": "Equilíbrio Morgulis", "short": "Equilíbrio", "experimental": true, "main": 5, "summary": "Divide os Hero Souls na proporção que maximiza o produto dos multiplicadores. Morgulis fica com um quarto.", "when": "Qualquer fase de end-game. É a variação mais barata de testar: muda só a divisão, não a lista de ancients.", "hypothesis": "Um ancient triangular com fatia B rende multiplicador ∝ √B; Morgulis rende ∝ B. Maximizando o produto com k ancients triangulares, a fatia ideal do grupo é 0,5k/(0,5k+1) = 0,75 para k=6 — Morgulis deveria levar 25% de tudo. As builds clássicas dão ~3% a ele. A conta prevê ×6 de DPS, ou +4 zonas por transcensão.", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6}, "support_share": 0.1, "main_share": 0.75, "outsiders": {"6": 0.38, "8": 0.24, "3": 0.18, "5": 0.12, "10": 0.05, "9": 0.03}, "outsiders_classic": {"3": 0.34, "5": 0.18, "6": 0.3, "7": 0.1, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Nada muda na lista de ancients — muda quanto cada um leva.", "Suba Siyalatas, Libertas, Mammon, Mimzee e Argaiv até gastarem juntos 75% dos seus Hero Souls, e não 100%.", "Todo o resto vai para Morgulis, de uma vez, no fim.", "Confira na aba Gráficos: a barra de Morgulis deve ficar perto de um quarto do total.", "Compare com a build Idle na mesma transcensão — é um A/B limpo."]}, "supressao": {"label": "Supressão de monstros", "short": "Supressão", "experimental": true, "main": 5, "summary": "Compra tempo em vez de DPS: menos monstros, bosses mais fracos.", "when": "TP no teto (≥ 25.000 AS) e HZE acima de 300.000.", "hypothesis": "Acima de 300.000 a run é limitada por quantos monstros você precisa matar, não por DPS. Mover 10 pontos de Phandoryss para K'Ariqua deve render mais zonas por transcensão do que o inverso.", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"18": 4.0, "21": 2.2, "13": 2.0, "14": 2.0, "17": 1.4, "11": 1.2, "12": 1.2}, "support_share": 0.22, "main_share": 0.72, "outsiders": {"6": 0.34, "8": 0.34, "3": 0.14, "5": 0.1, "10": 0.05, "9": 0.03}, "outsiders_classic": {"3": 0.3, "5": 0.16, "6": 0.34, "8": 0.12, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Borb exatamente no alvo HZE/5.000 — nem um nível a mais, ele não compra zona nenhuma depois disso.", "K'Ariqua com a mesma fatia de Borb: na zona 1.000.000 o boss carrega +800 monstros de vida e Bubos sozinho tira 2,39.", "Bubos é o ancient mais caro em Hero Souls por efeito — leve-o o mais alto que o orçamento permitir antes de encher Morgulis.", "Rhageist em 10 níveis (55 AS) crava o primal em 100%.", "Xyliqil fica em 0."]}, "timer": {"label": "Timer longo", "short": "Timer", "experimental": true, "main": 5, "summary": "Troca tempo de relógio por zonas: bosses com minutos de prazo.", "when": "Sessões idle longas (8h+) sem ninguém olhando, com TP no teto.", "hypothesis": "Dobrar o tempo de boss equivale a metade do DPS exigido (+1,59 zona). Orphalas 100 dá 38 minutos por boss, ~11 zonas de graça, e não custa Hero Souls. Em sessão longa deve bater a mesma quantidade de AS em Phandoryss; em sessão curta deve perder.", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"17": 4.0, "18": 3.0, "21": 2.0, "13": 2.0, "14": 1.6, "11": 1.0, "12": 1.0}, "support_share": 0.18, "main_share": 0.75, "outsiders": {"9": 0.3, "6": 0.26, "8": 0.2, "3": 0.12, "5": 0.08, "10": 0.04}, "outsiders_classic": {"3": 0.3, "5": 0.16, "6": 0.26, "9": 0.2, "10": 0.08}, "chor_share": 0.12, "rhageist": 10, "steps": ["Chronos o mais alto possível: ele sozinho satura em +30s.", "Orphalas multiplica esses 30s em +75% por nível — é aqui que o tempo aparece de verdade.", "Confira que Orphalas NÃO está desligado nas configurações do jogo.", "Deixe a run virar a noite: a build só paga se ninguém interromper.", "Para ascender rápido, desligue Orphalas nas configurações e volte para Supressão."]}, "fronteira": {"label": "Fronteira", "short": "Fronteira", "experimental": true, "main": 5, "summary": "Só o que não converge: Borb e K'Ariqua, no alvo exato da zona.", "when": "HZE acima de 1.000.000, rumo ao soft cap de 5.460.000.", "hypothesis": "Todo ganho de DPS converge: ×10 de Hero Souls devolve ~13 zonas de 51,6 investidas. Borb e K'Ariqua são os únicos efeitos lineares e sem teto do jogo — eles anulam penalidade em vez de comprar dano. Esta build aposta que perto do soft cap é a única alocação cujo retorno não converge.", "ratio": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "oom": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "support": {"18": 6.0, "21": 2.4, "13": 1.6, "14": 1.6, "17": 1.2, "11": 0.8, "12": 0.8}, "support_share": 0.3, "main_share": 0.68, "outsiders": {"6": 0.45, "8": 0.4, "3": 0.07, "5": 0.05, "10": 0.02, "9": 0.01}, "outsiders_classic": {"6": 0.4, "8": 0.3, "3": 0.18, "5": 0.08, "10": 0.04}, "chor_share": 0.12, "rhageist": 10, "steps": ["Borb no alvo HZE/5.000. Na zona 5.460.000 isso é nível 1.092 (596.778 AS) — some esse número ao seu planejamento de AS.", "K'Ariqua logo atrás: ele é o único jeito de escalar a redução de vida de boss, que cresce +0,4 monstro a cada 500 zonas.", "Despeje Hero Souls em Bubos até doer: é a troca mais rentável do jogo (HS são abundantes, AS são logarítmicas).", "Phandoryss vira depósito da sobra — 1e6 AS nele valem 32 zonas, então não é prioridade, mas AS parada não rende nada.", "Não acumule AS além do necessário: o TP já está no teto e AS guardada não dá bônus nenhum."]}};
+const BUILD_ORDER = ["idle", "hybrid", "active", "equilibrio", "colheita", "supressao", "timer", "fronteira"];
+const BUILD_CATALOG = [{"id": "idle", "label": "Idle", "short": "Idle", "experimental": false, "summary": "O consenso da comunidade para quem deixa o jogo rodando.", "when": "Padrão. Serve em qualquer fase e é a linha de base para comparar as builds experimentais.", "hypothesis": "", "steps": ["Siyalatas, Libertas, Mammon, Mimzee e Argaiv na mesma ordem de grandeza.", "Nogardnit um pouco atrás — só rende com Auto Clickers ociosos.", "Atman e Kumawakamaru até a assíntota; o resto do suporte acompanha.", "Morgulis recebe tudo o que sobrar, sempre por último."]}, {"id": "hybrid", "label": "Híbrido", "short": "Híbrido", "experimental": false, "summary": "Clica nos bosses e deixa idle no farm.", "when": "Quando você acompanha a run mas não fica clicando o tempo todo.", "hypothesis": "", "steps": ["Fragsworth e Siyalatas lado a lado.", "Bhaal acompanha Fragsworth; Juggernaut fica uma ordem de grandeza atrás.", "Pluto entra porque os Golden Clicks passam a valer.", "Morgulis por último."]}, {"id": "active", "label": "Active", "short": "Active", "experimental": false, "summary": "Build de clique, com auto clicker em cima do boss.", "when": "Quando você usa Auto Clickers nos heróis e não em idle.", "hypothesis": "", "steps": ["Fragsworth é o principal; Siyalatas e Libertas ficam fora.", "Bhaal acompanha Fragsworth, Juggernaut um pouco atrás.", "Auto Clickers todos nos heróis, nenhum ocioso.", "Morgulis por último."]}, {"id": "equilibrio", "label": "Equilíbrio Morgulis", "short": "Equilíbrio", "experimental": true, "summary": "Divide os Hero Souls na proporção que maximiza o produto dos multiplicadores. Morgulis fica com um quarto.", "when": "Qualquer fase de end-game. É a variação mais barata de testar: muda só a divisão, não a lista de ancients.", "hypothesis": "Um ancient triangular com fatia B rende multiplicador ∝ √B; Morgulis rende ∝ B. Maximizando o produto com k ancients triangulares, a fatia ideal do grupo é 0,5k/(0,5k+1) = 0,75 para k=6 — Morgulis deveria levar 25% de tudo. As builds clássicas dão ~3% a ele. A conta prevê ×6 de DPS, ou +4 zonas por transcensão.", "steps": ["Nada muda na lista de ancients — muda quanto cada um leva.", "Suba Siyalatas, Libertas, Mammon, Mimzee e Argaiv até gastarem juntos 75% dos seus Hero Souls, e não 100%.", "Todo o resto vai para Morgulis, de uma vez, no fim.", "Confira na aba Gráficos: a barra de Morgulis deve ficar perto de um quarto do total.", "Compare com a build Idle na mesma transcensão — é um A/B limpo."]}, {"id": "colheita", "label": "Colheita de Ancient Souls", "short": "Colheita", "experimental": true, "summary": "Abre mão de zona para maximizar Ancient Souls por hora.", "when": "Transcendent Power abaixo de 24% (menos de ~25.000 AS). É a fase em que nada rende mais do que AS.", "hypothesis": "AS = 5·log10(HS) é logarítmico: o que maximiza AS por hora não é a run mais longa, é a mais frequente. Abaixo de 25.000 AS esta build deve bater qualquer outra em AS/hora, mesmo perdendo HZE no curto prazo.", "steps": ["Transcenda a cada 3–4 ascensões que gerem AS novas — não espere a run longa.", "Marque sempre 'Respec on Transcension': as AS voltam inteiras.", "Ponyboy é a prioridade das AS: entra como (1 + 10·nível²) nos Hero Souls primais, é o único efeito quadrático do jogo.", "Atman e Kumawakamaru na assíntota — primal garantido e zona rápida.", "Deixe Bubos e Chronos no mínimo: boss lento não importa quando a run é curta.", "Pare quando o TP passar de 24% e troque para Supressão ou Fronteira."]}, {"id": "supressao", "label": "Supressão de monstros", "short": "Supressão", "experimental": true, "summary": "Compra tempo em vez de DPS: menos monstros, bosses mais fracos.", "when": "TP no teto (≥ 25.000 AS) e HZE acima de 300.000.", "hypothesis": "Acima de 300.000 a run é limitada por quantos monstros você precisa matar, não por DPS. Mover 10 pontos de Phandoryss para K'Ariqua deve render mais zonas por transcensão do que o inverso.", "steps": ["Borb exatamente no alvo HZE/5.000 — nem um nível a mais, ele não compra zona nenhuma depois disso.", "K'Ariqua com a mesma fatia de Borb: na zona 1.000.000 o boss carrega +800 monstros de vida e Bubos sozinho tira 2,39.", "Bubos é o ancient mais caro em Hero Souls por efeito — leve-o o mais alto que o orçamento permitir antes de encher Morgulis.", "Rhageist em 10 níveis (55 AS) crava o primal em 100%.", "Xyliqil fica em 0."]}, {"id": "timer", "label": "Timer longo", "short": "Timer", "experimental": true, "summary": "Troca tempo de relógio por zonas: bosses com minutos de prazo.", "when": "Sessões idle longas (8h+) sem ninguém olhando, com TP no teto.", "hypothesis": "Dobrar o tempo de boss equivale a metade do DPS exigido (+1,59 zona). Orphalas 100 dá 38 minutos por boss, ~11 zonas de graça, e não custa Hero Souls. Em sessão longa deve bater a mesma quantidade de AS em Phandoryss; em sessão curta deve perder.", "steps": ["Chronos o mais alto possível: ele sozinho satura em +30s.", "Orphalas multiplica esses 30s em +75% por nível — é aqui que o tempo aparece de verdade.", "Confira que Orphalas NÃO está desligado nas configurações do jogo.", "Deixe a run virar a noite: a build só paga se ninguém interromper.", "Para ascender rápido, desligue Orphalas nas configurações e volte para Supressão."]}, {"id": "fronteira", "label": "Fronteira", "short": "Fronteira", "experimental": true, "summary": "Só o que não converge: Borb e K'Ariqua, no alvo exato da zona.", "when": "HZE acima de 1.000.000, rumo ao soft cap de 5.460.000.", "hypothesis": "Todo ganho de DPS converge: ×10 de Hero Souls devolve ~13 zonas de 51,6 investidas. Borb e K'Ariqua são os únicos efeitos lineares e sem teto do jogo — eles anulam penalidade em vez de comprar dano. Esta build aposta que perto do soft cap é a única alocação cujo retorno não converge.", "steps": ["Borb no alvo HZE/5.000. Na zona 5.460.000 isso é nível 1.092 (596.778 AS) — some esse número ao seu planejamento de AS.", "K'Ariqua logo atrás: ele é o único jeito de escalar a redução de vida de boss, que cresce +0,4 monstro a cada 500 zonas.", "Despeje Hero Souls em Bubos até doer: é a troca mais rentável do jogo (HS são abundantes, AS são logarítmicas).", "Phandoryss vira depósito da sobra — 1e6 AS nele valem 32 zonas, então não é prioridade, mas AS parada não rende nada.", "Não acumule AS além do necessário: o TP já está no teto e AS guardada não dá bônus nenhum."]}];
+const DEFAULT_BUILD = "idle";
 const OUT_RATIOS = {"idle": {"3": 0.34, "5": 0.18, "6": 0.3, "7": 0.1, "10": 0.08}, "active": {"3": 0.46, "5": 0.22, "6": 0.14, "7": 0.1, "10": 0.08}, "hybrid": {"3": 0.4, "5": 0.2, "6": 0.22, "7": 0.1, "10": 0.08}};
 const OUT_BASELINE = {"8": 0, "9": 0, "1": 0};
 const BORB_MIN_HZE = 12000;
+const OUT_ENDGAME_RATIOS = {"idle": {"6": 0.38, "8": 0.24, "3": 0.18, "5": 0.12, "10": 0.05, "9": 0.03}, "active": {"6": 0.3, "8": 0.2, "3": 0.3, "5": 0.12, "10": 0.05, "9": 0.03}, "hybrid": {"6": 0.34, "8": 0.22, "3": 0.24, "5": 0.12, "10": 0.05, "9": 0.03}};
+const ENDGAME_HZE = 150000, TP_MAX = 25.0;
+const RHAGEIST_ENDGAME_LEVEL = 10, ZONES_PER_BORB_LEVEL = 5000;
+const MONSTERS_PER_500_ZONES = 0.1;
 const ANC_RATIOS = {"idle": {"5": 1.0, "4": 0.93, "28": 1.0, "8": 0.93, "9": 0.93, "32": 0.9}, "active": {"19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93, "10": 0.8}, "hybrid": {"5": 0.7, "4": 0.65, "19": 1.0, "15": 0.8, "29": 0.8, "28": 1.0, "8": 0.93, "9": 0.93}};
 const ANC_LOG = {"21": 2.0, "13": 2.0, "14": 2.4, "18": 2.8, "17": 1.2, "11": 1.6, "12": 1.6};
+const ANC_OOM = {"idle": {"5": 0.5, "4": 0.5, "8": 0.5, "9": 0.5, "28": 0.5, "32": 0.4}, "active": {"19": 0.5, "15": 0.5, "29": 0.4, "8": 0.5, "9": 0.5, "10": 0.5, "28": 0.5}, "hybrid": {"5": 0.5, "4": 0.5, "19": 0.5, "15": 0.5, "29": 0.4, "32": 0.4, "8": 0.5, "9": 0.5, "10": 0.5, "28": 0.5}};
+const ENDGAME_HS_THRESHOLD = 1000000000000.0;
+const SUPPORT_HS_SHARE = 0.1;
 const SOLOMON_COEF = 1.15, SOLOMON_EXP = 0.8;
 const MILESTONES = [10, 25, 50, 75, 100, 125, 150, 175, 200];
 const ASCENSION_HERO_ID = 20, ASCENSION_HERO_LEVEL = 150;
+// Progressão de zona: vida do monstro × 1,545 por zona acima de 200.000;
+// a cada 500 zonas o jogo soma penalidades fixas.
+const HP_RATIO = 1.545, ZONE_SOFT_CAP = 5460000, ZONE_HARD_CAP = 2147483635, PENALTY_STEP = 500;
+const PEN_MONSTERS = 0.1, PEN_BOSS_HP = 0.4, PEN_PRIMAL = 2, PRIMAL_FLOOR = 5, PEN_TIMER = 2, TIMER_FLOOR = 2, BOSS_TIMER_BASE = 30;
 
 </script>
 <script>
@@ -1829,7 +2095,7 @@ const chartInstances = {};
 function fmt(n) {
   const f = parseFloat(n);
   if (!isFinite(f)) return String(n ?? '—');
-  if (f >= 1e15) return f.toExponential(2);
+  if (f >= 1e15) return f.toExponential(2).replace('e+', 'e');
   if (f >= 1e9)  return (f / 1e9).toFixed(1) + 'B';
   if (f >= 1e6)  return (f / 1e6).toFixed(1) + 'M';
   if (f >= 1e3)  return (f / 1e3).toFixed(1) + 'K';
@@ -1840,6 +2106,13 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+}
+
+function sprite(path, name) {
+  if (!path) return '';
+  return `<img class="entity-sprite" src="${esc(path)}" alt="${esc(name || '')}"
+               loading="lazy" decoding="async"
+               onerror="this.style.visibility='hidden'">`;
 }
 
 function busy(id, on) {
@@ -1876,7 +2149,14 @@ function renderDashboard() {
   const d = SAVE_DATA;
   const set = (id, value) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = value;
+    if (!el) return;
+    el.textContent = value;
+    // "1.00e100" não cabe no corpo de 22px: encolhe por comprimento e
+    // guarda o valor inteiro no title.
+    if (el.classList.contains('stat-value')) {
+      el.classList.toggle('is-long', String(value).length > 7);
+      el.title = String(value);
+    }
   };
 
   set('stat-zone',     fmt(d.zone));
@@ -1885,8 +2165,10 @@ function renderDashboard() {
   set('stat-rubies',   'Rubis: ' + fmt(d.rubies));
   set('stat-hs',       fmt(d.heroSouls));
   set('stat-hs-sub',   'Gastos: ' + fmt(d.heroSoulsSpent));
+  const asSpent = (d.outsiders || []).reduce((s, o) => s + (o.spentAS || 0), 0);
   set('stat-as',       fmt(d.ancientSouls));
-  set('stat-as-sub',   'Investidas: ' + fmt((d.outsiders || []).reduce((s, o) => s + (o.spentAS || 0), 0)));
+  set('stat-as-sub',   'Investidas: ' + fmt(asSpent) + ' · livres: ' +
+                       fmt(d.ancientSoulsAvailable ?? Math.max(0, (d.ancientSouls || 0) - asSpent)));
   set('stat-trans',    fmt(d.transcensions));
   set('stat-htz',      'Ascensões na run: ' + fmt(d.ascensions));
   set('stat-levels',   fmt(d.totalHeroLevels));
@@ -1945,12 +2227,12 @@ function renderHeroes(filter) {
   grid.innerHTML = list.map(h => `
     <div class="hero-card" id="hero-card-${h.id}">
       <div class="hero-avatar">
-        <img src="/static/heroes/${h.id}.png" alt="" loading="lazy"
+        <img src="${esc(h.image || ('static/heroes/' + h.id + '.png'))}" alt="" loading="lazy"
              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
         <div style="display:none;align-items:center;justify-content:center;width:100%;height:100%;font-size:9px;color:var(--text-muted)">#${h.id}</div>
       </div>
       <div class="hero-info">
-        <div class="hero-name">${esc(h.name)}</div>
+        <div class="hero-name" title="${esc(h.name)}">${esc(h.name)}</div>
         <div class="hero-meta">ID ${h.id} · Gilds: ${h.epicLevel}</div>
       </div>
       <div class="hero-level-badge">${h.level === 0 ? 'Bloqueado' : 'Nv ' + fmt(h.level)}</div>
@@ -1995,7 +2277,15 @@ function renderAncients() {
   tbody.innerHTML = list.map(a => `
     <tr>
       <td class="mono" style="color:var(--text-muted)">${a.id}</td>
-      <td style="font-weight:500">${esc(a.name)}</td>
+      <td>
+        <div class="entity-cell">
+          ${sprite(a.image, a.name)}
+          <div class="entity-label">
+            <div class="entity-name">${esc(a.name)}</div>
+            ${a.removed ? '<span class="entity-tag">removido do jogo</span>' : ''}
+          </div>
+        </div>
+      </td>
       <td class="mono" style="color:var(--gold)">${fmt(a.level)}</td>
       <td class="mono" style="color:var(--text-muted)">${fmt(a.spentHeroSouls)}</td>
       <td style="font-size:11px;color:var(--text-muted)">${esc(a.effect)}</td>
@@ -2026,7 +2316,12 @@ function renderOutsiders() {
   tbody.innerHTML = list.map(o => `
     <tr>
       <td class="mono" style="color:var(--text-muted)">${o.id}</td>
-      <td style="font-weight:500">${esc(o.name)}</td>
+      <td>
+        <div class="entity-cell">
+          ${sprite(o.image, o.name)}
+          <div class="entity-label"><div class="entity-name">${esc(o.name)}</div></div>
+        </div>
+      </td>
       <td class="mono" style="color:var(--teal)">${fmt(o.level)}</td>
       <td class="mono" style="color:var(--text-muted)">${fmt(o.spentAS)}</td>
       <td style="font-size:11px;color:var(--text-muted)">${esc(o.effect)}</td>
@@ -2110,7 +2405,7 @@ function renderLevelCard(title, rows, opts) {
 
       ${rows.length ? rows.map(r => `
         <div class="optimizer-row">
-          <span class="optimizer-name" title="${esc(r.effect || '')}">${esc(r.name)}</span>
+          <span class="optimizer-name" title="${esc(r.effect || '')}">${sprite(r.image, r.name)}<span>${esc(r.name)}</span></span>
           <span class="optimizer-current">${fmt(r.current)}</span>
           <span class="optimizer-arrow">→</span>
           <span class="optimizer-target">${fmt(r.recommended)}</span>
@@ -2133,6 +2428,11 @@ function renderLevelCard(title, rows, opts) {
 }
 
 function loadCharts() {
+  loadHistoryCharts();
+  loadEndgameCharts();
+}
+
+function loadHistoryCharts() {
   const empty = document.getElementById('charts-empty');
   const grid  = document.getElementById('charts-grid');
 
@@ -2227,6 +2527,8 @@ function renderAll() {
   renderHeroes();
   renderAncients();
   renderOutsiders();
+  fillBuildSelect();
+  renderBuildGuide();
 }
 
 function closeClipboardModal() {
@@ -2256,6 +2558,507 @@ async function doCopy() {
   } catch (err) {
     toast('Falha ao copiar: ' + err.message, 'error');
   }
+}
+
+function buildCatalog() {
+  // BUILD_CATALOG vem de tools/gamedata_js.py, igual nas duas versões.
+  return (typeof BUILD_CATALOG !== 'undefined' && BUILD_CATALOG.length)
+    ? BUILD_CATALOG
+    : [{ id: 'idle', label: 'Idle', short: 'Idle', experimental: false,
+         summary: '', when: '', hypothesis: '', steps: [] }];
+}
+
+function buildById(id) {
+  return buildCatalog().find(b => b.id === id) || buildCatalog()[0];
+}
+
+function fillBuildSelect() {
+  const sel = document.getElementById('build-select');
+  if (!sel) return;
+  const groups = [
+    ['Clássicas (consenso da comunidade)', buildCatalog().filter(b => !b.experimental)],
+    ['Experimentais (hipóteses a medir)',  buildCatalog().filter(b =>  b.experimental)],
+  ];
+  sel.innerHTML = groups.filter(([, list]) => list.length).map(([name, list]) => `
+    <optgroup label="${esc(name)}">
+      ${list.map(b => `<option value="${esc(b.id)}">${esc(b.label)}</option>`).join('')}
+    </optgroup>
+  `).join('');
+  sel.value = currentPlaystyle;
+}
+
+function setBuild(id) {
+  currentPlaystyle = id;
+  const sel = document.getElementById('build-select');
+  if (sel && sel.value !== id) sel.value = id;
+  renderBuildGuide();
+  runOptimizer();
+  // Os índices e a projeção dependem da build escolhida.
+  if (chartsLoaded) loadCharts();
+}
+
+function setPlaystyle(ps) { setBuild(ps); }
+
+function renderBuildGuide() {
+  const host = document.getElementById('build-guide');
+  if (!host) return;
+  const b = buildById(currentPlaystyle);
+  const meta = [];
+  if (b.when) meta.push(`<b>Quando usar:</b> ${esc(b.when)}`);
+  if (b.experimental && b.hypothesis) {
+    meta.push(`<b>Hipótese:</b> ${esc(b.hypothesis)}`);
+  }
+  host.innerHTML = `
+    <div class="build-guide">
+      <div class="build-guide-head">
+        <span class="build-guide-title">${esc(b.label)}</span>
+        <span class="build-guide-flag ${b.experimental ? 'is-exp' : 'is-std'}">
+          ${b.experimental ? 'experimental' : 'consenso'}
+        </span>
+      </div>
+      <div class="build-guide-summary">${esc(b.summary)}</div>
+      ${meta.length ? `<div class="build-guide-meta">${meta.join('<br>')}</div>` : ''}
+      ${b.steps && b.steps.length ? `
+        <ol class="build-guide-steps">
+          ${b.steps.map(st => `<li>${esc(st)}</li>`).join('')}
+        </ol>` : ''}
+    </div>
+  `;
+}
+
+function egColor(i) {
+  const palette = ['#4f86f7', '#f0b429', '#9b72f7', '#2dd4bf',
+                   '#f04b4b', '#34d399', '#e879a8', '#8b909e'];
+  return palette[((i % palette.length) + palette.length) % palette.length];
+}
+
+function egBase(over) {
+  const axis = {
+    ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+    grid: { color: 'rgba(255,255,255,0.04)' },
+  };
+  const base = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 350 },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        display: true, position: 'bottom',
+        labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                  font: { size: 10 }, padding: 9, usePointStyle: true },
+      },
+      tooltip: {
+        backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+      },
+    },
+    scales: { x: JSON.parse(JSON.stringify(axis)), y: JSON.parse(JSON.stringify(axis)) },
+  };
+  return Object.assign(base, over || {});
+}
+
+function egDraw(id, config) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id]?.destroy();
+  chartInstances[id] = new Chart(ctx, config);
+}
+
+function dpsExponent(buildId) {
+  const b = (typeof BUILDS !== 'undefined' && BUILDS[buildId]) || null;
+  if (!b) return 3.9;
+  let e = 1;                                   // Morgulis
+  Object.values(b.oom).forEach(c => { e += c; });
+  return e;
+}
+
+function zonesPerDecade(buildId) {
+  return dpsExponent(buildId) / Math.log10(HP_RATIO);
+}
+
+function logHsForZone(z, refZone, refLogHs, buildId) {
+  return refLogHs + (z - refZone) * Math.log10(HP_RATIO) / dpsExponent(buildId);
+}
+
+function penaltyAt(z) {
+  const steps = Math.floor(Math.max(0, z) / PENALTY_STEP);
+  return {
+    monsters: 10 + PEN_MONSTERS * steps,
+    bossHp: 10 + PEN_BOSS_HP * steps,
+    primal: Math.max(PRIMAL_FLOOR, 25 - PEN_PRIMAL * steps),
+    timer: Math.max(TIMER_FLOOR, BOSS_TIMER_BASE - PEN_TIMER * steps),
+  };
+}
+
+function outsiderLevelFor(oid, as) {
+  if (as <= 0) return 0;
+  if ((OUTSIDER_LINEAR_COST || []).indexOf(Number(oid)) >= 0) return Math.floor(as);
+  return Math.floor((Math.sqrt(1 + 8 * as) - 1) / 2);
+}
+
+function outsiderEffect(oid, as) {
+  const n = outsiderLevelFor(oid, as);
+  switch (Number(oid)) {
+    case 2:  return 1 / Math.pow(0.95, Math.min(150, n));  // Chor'gorloth
+    case 3:  return 1 + n;                                  // Phandoryss
+    case 5:  return 1 + 10 * n * n;                         // Ponyboy
+    case 6:  return 1 + 0.125 * n;                          // Borb
+    case 7:  return 1 + 0.50 * n;                           // Rhageist
+    case 8:  return 1 + 0.50 * n;                           // K'Ariqua
+    case 9:  return 1 + 0.75 * n;                           // Orphalas
+    case 10: return 1 + 0.25 * n;                           // Sen-Akhan
+    default: return 1;
+  }
+}
+
+function ancientCostModel(model, n) {
+  if (n <= 0) return 0;
+  if (model === 'morgulis') return n - 1;
+  if (model === 'exponencial') return Math.pow(2, n + 1) - 4;
+  if (model === 'potencia') {
+    const r = Math.sqrt(n);
+    return Math.max(0, 0.4 * n * n * r + 0.5 * n * r + 0.125 * r - 1.025);
+  }
+  return n * (n + 1) / 2 - 1;
+}
+
+async function loadEndgameCharts() {
+  const grid = document.getElementById('endgame-grid');
+  if (!grid || typeof Chart === 'undefined' || typeof BUILDS === 'undefined') return;
+
+  const hze = Math.max(1, parseFloat(SAVE_DATA.highestZone) || 0);
+  const hs = parseFloat(SAVE_DATA.heroSouls) || 0;
+  const spent = parseFloat(SAVE_DATA.heroSoulsSpent) || 0;
+  const logHs = Math.log10(Math.max(10, hs + spent));
+  const as = parseFloat(SAVE_DATA.ancientSouls) || 0;
+  const build = currentPlaystyle;
+
+  const info = document.getElementById('endgame-info');
+  if (info) {
+    const br = n => n.toFixed(1).replace('.', ',');
+    info.textContent = `HZE ${hze.toLocaleString('pt-BR')} · expoente de DPS `
+      + br(dpsExponent(build)) + ` · ${br(zonesPerDecade(build))} zonas por ×10 HS`;
+  }
+
+  egProjection(hze, logHs, build);
+  egPenalties(hze);
+  egTranscendentPower(as);
+  egSaturation(as);
+  egCostModels();
+  egAllocation();
+  await egBuildComparison();
+}
+
+function egProjection(hze, logHs, build) {
+  const from = hze;
+  const to = Math.max(ZONE_SOFT_CAP * 1.05, hze * 1.5);
+  const zones = [];
+  for (let i = 0; i <= 40; i++) zones.push(Math.round(from + (to - from) * i / 40));
+
+  const hsLine = zones.map(z => logHsForZone(z, hze, logHs, build));
+  // Borb precisa de HZE/5.000 níveis, a n(n+1)/2 AS.
+  const asLine = zones.map(z => {
+    const n = Math.floor(z / ZONES_PER_BORB_LEVEL);
+    return Math.log10(Math.max(1, n * (n + 1) / 2));
+  });
+
+  // Marcadores: onde você está hoje e onde fica o soft cap.
+  const nearest = target => {
+    let best = 0;
+    zones.forEach((z, i) => {
+      if (Math.abs(z - target) < Math.abs(zones[best] - target)) best = i;
+    });
+    return best;
+  };
+  const iCap = nearest(ZONE_SOFT_CAP);
+  const capPoint = zones.map((_, i) => (i === iCap ? hsLine[iCap] : null));
+  const herePoint = zones.map((_, i) => (i === 0 ? hsLine[0] : null));
+
+  egDraw('chart-proj', {
+    type: 'line',
+    data: {
+      labels: zones.map(z => z >= 1e6 ? (z / 1e6).toFixed(2) + ' M' : Math.round(z / 1000) + ' k'),
+      datasets: [
+        { label: 'Hero Souls necessárias (log₁₀)', data: hsLine,
+          borderColor: egColor(1), backgroundColor: egColor(1) + '18',
+          borderWidth: 2, pointRadius: 0, tension: 0.1, fill: true, yAxisID: 'y' },
+        { label: 'Ancient Souls para o Borb ideal (log₁₀)', data: asLine,
+          borderColor: egColor(3), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+        { label: 'você está aqui', data: herePoint,
+          borderColor: egColor(5), backgroundColor: egColor(5),
+          pointRadius: 5, showLine: false, yAxisID: 'y' },
+        { label: 'soft cap (5.460.000)', data: capPoint,
+          borderColor: egColor(4), backgroundColor: egColor(4),
+          pointRadius: 6, pointStyle: 'rectRot', showLine: false, yAxisID: 'y' },
+      ],
+    },
+    options: egBase({
+      plugins: {
+        legend: { display: true, position: 'bottom',
+                  labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                            font: { size: 10 }, padding: 9, usePointStyle: true } },
+        tooltip: {
+          backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+          callbacks: {
+            title: c => 'zona ' + zones[c[0].dataIndex].toLocaleString('pt-BR'),
+            label: c => ` ${c.dataset.label}: 10^${Math.round(c.parsed.y).toLocaleString('pt-BR')}`,
+          },
+        },
+      },
+      scales: {
+        x: { title: { display: true, text: 'zona', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 9 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { position: 'left',
+             title: { display: true, text: 'Hero Souls, log₁₀', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', min: 0,
+              title: { display: true, text: 'Ancient Souls, log₁₀', color: '#555b6e', font: { size: 10 } },
+              ticks: { color: '#555b6e', font: { size: 10 } }, grid: { display: false } },
+      },
+    }),
+  });
+}
+
+function egPenalties(hze) {
+  const to = Math.max(20000, hze);
+  const zones = [];
+  for (let i = 0; i <= 40; i++) zones.push(Math.round(to * i / 40));
+  const pen = zones.map(penaltyAt);
+
+  egDraw('chart-penalty', {
+    type: 'line',
+    data: {
+      labels: zones.map(z => z >= 1e6 ? (z / 1e6).toFixed(1) + ' M' : Math.round(z / 1000) + ' k'),
+      datasets: [
+        { label: 'monstros por zona', data: pen.map(p => p.monsters),
+          borderColor: egColor(0), borderWidth: 2, pointRadius: 0, tension: 0.1, yAxisID: 'y' },
+        { label: 'vida do boss (em monstros)', data: pen.map(p => p.bossHp),
+          borderColor: egColor(2), borderWidth: 2, pointRadius: 0, tension: 0.1, yAxisID: 'y' },
+        { label: 'chance de primal (%)', data: pen.map(p => p.primal),
+          borderColor: egColor(1), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+        { label: 'tempo de boss (s)', data: pen.map(p => p.timer),
+          borderColor: egColor(4), borderWidth: 2, pointRadius: 0,
+          borderDash: [5, 4], tension: 0.1, yAxisID: 'y1' },
+      ],
+    },
+    options: egBase({
+      scales: {
+        x: { ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { position: 'left', type: 'logarithmic',
+             title: { display: true, text: 'monstros', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y1: { position: 'right', min: 0,
+              title: { display: true, text: '% e segundos', color: '#555b6e', font: { size: 10 } },
+              ticks: { color: '#555b6e', font: { size: 10 } }, grid: { display: false } },
+      },
+    }),
+  });
+}
+
+function egTranscendentPower(as) {
+  const xs = [];
+  for (let i = 0; i <= 40; i++) xs.push(Math.round(40000 * i / 40));
+  const curve = xs.map(a => TP_MAX - 23 * Math.exp(-0.0003 * a));
+  const here = xs.map(a => (Math.abs(a - as) <= 500 ? TP_MAX - 23 * Math.exp(-0.0003 * as) : null));
+
+  egDraw('chart-tp', {
+    type: 'line',
+    data: {
+      labels: xs.map(a => (a / 1000) + ' k'),
+      datasets: [
+        { label: 'Transcendent Power (%)', data: curve,
+          borderColor: egColor(3), backgroundColor: egColor(3) + '20',
+          borderWidth: 2, pointRadius: 0, tension: 0.3, fill: true },
+        { label: 'você', data: here, borderColor: egColor(1),
+          backgroundColor: egColor(1), pointRadius: 5, showLine: false },
+        { label: 'teto (25%)', data: xs.map(() => TP_MAX),
+          borderColor: egColor(7), borderWidth: 1, borderDash: [3, 3],
+          pointRadius: 0, fill: false },
+      ],
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'Ancient Souls', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 8 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { min: 0, max: 27, ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+function egSaturation(as) {
+  const xs = [];
+  for (let i = 0; i <= 36; i++) xs.push(Math.pow(10, 1 + i / 36 * 6));   // 10 … 1e7 AS
+  const who = [
+    [5,  'Ponyboy — linear nas AS'],
+    [3,  'Phandoryss — linear'],
+    [8,  "K'Ariqua — raiz, sem teto"],
+    [9,  'Orphalas — raiz, sem teto'],
+    [6,  'Borb — raiz, sem teto'],
+    [2,  "Chor'gorloth — satura no 150"],
+    [7,  'Rhageist — basta nível 10'],
+  ];
+
+  egDraw('chart-marginal', {
+    type: 'line',
+    data: {
+      labels: xs.map(a => '1e' + Math.log10(a).toFixed(1)),
+      datasets: who.map(([oid, label], i) => ({
+        label,
+        data: xs.map(a => outsiderEffect(oid, a)),
+        borderColor: egColor(i),
+        borderWidth: 2, pointRadius: 0, tension: 0.1,
+      })),
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'Ancient Souls investidas', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 7 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { type: 'logarithmic',
+             title: { display: true, text: 'multiplicador do efeito', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+function egCostModels() {
+  const xs = [];
+  for (let n = 1; n <= 60; n++) xs.push(n);
+  const models = [
+    ['morgulis',    'Morgulis — n − 1'],
+    ['triangular',  'Triangular — n(n+1)/2 − 1'],
+    ['potencia',    'Potência — 0,4·n^2,5 + …'],
+    ['exponencial', 'Exponencial — 2^(n+1) − 4'],
+  ];
+
+  egDraw('chart-costs', {
+    type: 'line',
+    data: {
+      labels: xs,
+      datasets: models.map(([m, label], i) => ({
+        label,
+        data: xs.map(n => Math.max(1, ancientCostModel(m, n))),
+        borderColor: egColor(i), borderWidth: 2, pointRadius: 0, tension: 0.1,
+      })),
+    },
+    options: egBase({
+      scales: {
+        x: { title: { display: true, text: 'nível', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 }, maxTicksLimit: 10 },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { type: 'logarithmic',
+             title: { display: true, text: 'Hero Souls acumuladas', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
+}
+
+function egAllocation() {
+  const ctx = document.getElementById('chart-alloc');
+  if (!ctx) return;
+  const rows = (lastPlan && lastPlan.ancients && lastPlan.ancients.recommendations) || [];
+  const inPlan = rows.filter(r => r.in_plan && r.cost > 0);
+  if (!inPlan.length) {
+    chartInstances['chart-alloc']?.destroy();
+    delete chartInstances['chart-alloc'];
+    const parent = ctx.parentElement;
+    if (parent) {
+      parent.innerHTML = '<div class="empty-state" style="padding:20px;font-size:11.5px">'
+        + 'Abra o Otimizador para calcular o plano — a divisão aparece aqui.</div>';
+    }
+    return;
+  }
+
+  const total = inPlan.reduce((sum, r) => sum + r.cost, 0) || 1;
+  const sorted = inPlan.slice().sort((a, b) => b.cost - a.cost);
+  const top = sorted.slice(0, 7);
+  const rest = sorted.slice(7).reduce((sum, r) => sum + r.cost, 0);
+  const labels = top.map(r => r.name.split(',')[0]);
+  const values = top.map(r => 100 * r.cost / total);
+  if (rest > 0) { labels.push('outros'); values.push(100 * rest / total); }
+
+  egDraw('chart-alloc', {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: labels.map((_, i) => egColor(i)),
+        borderColor: '#1a1d26', borderWidth: 2,
+      }],
+    },
+    options: egBase({
+      cutout: '58%',
+      scales: {},
+      plugins: {
+        legend: { display: true, position: 'right',
+                  labels: { color: '#8b909e', boxWidth: 9, boxHeight: 9,
+                            font: { size: 10 }, padding: 7, usePointStyle: true } },
+        tooltip: {
+          backgroundColor: '#1a1d26', borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1, titleColor: '#8b909e', bodyColor: '#e8eaf0', padding: 10,
+          callbacks: { label: c => ` ${c.label}: ${c.parsed.toFixed(1)}% das Hero Souls` },
+        },
+      },
+    }),
+  });
+}
+
+async function egBuildComparison() {
+  let data = null;
+  try { data = await buildComparison(); } catch (err) { data = null; }
+  if (!data || !data.builds || !data.builds.length) return;
+
+  const metrics = [
+    ['Morgulis (% das HS)', b => 100 * (b.ancient_costs[16] || 0) / Math.max(1, b.total_hs)],
+    ['Bubos (nível)',       b => b.ancients[18] || 0],
+    ['Borb (nível)',        b => b.outsiders[6] || 0],
+    ["K'Ariqua (nível)",    b => b.outsiders[8] || 0],
+    ['Ponyboy (nível)',     b => b.outsiders[5] || 0],
+    ['Orphalas (nível)',    b => b.outsiders[9] || 0],
+  ];
+
+  // Cada eixo tem unidade própria, então vira % da melhor build naquele eixo.
+  const datasets = data.builds.map((b, i) => ({
+    label: b.short + (b.experimental ? ' ·' : ''),
+    data: metrics.map(([, pick]) => {
+      const best = Math.max(...data.builds.map(x => pick(x)));
+      return best > 0 ? 100 * pick(b) / best : 0;
+    }),
+    backgroundColor: egColor(i) + 'cc',
+    borderColor: egColor(i),
+    borderWidth: 1,
+  }));
+
+  egDraw('chart-builds', {
+    type: 'bar',
+    data: { labels: metrics.map(([name]) => name), datasets },
+    options: egBase({
+      scales: {
+        x: { ticks: { color: '#555b6e', font: { size: 9 }, maxRotation: 40, minRotation: 0 },
+             grid: { display: false } },
+        y: { min: 0, max: 105,
+             title: { display: true, text: '% da melhor build no eixo', color: '#555b6e', font: { size: 10 } },
+             ticks: { color: '#555b6e', font: { size: 10 } },
+             grid: { color: 'rgba(255,255,255,0.04)' } },
+      },
+    }),
+  });
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2339,6 +3142,9 @@ function pad(s) { return s + '='.repeat((4 - (s.length % 4)) % 4); }
 
 function num(v, d) { const f = parseFloat(v); return isFinite(f) ? Math.trunc(f) : (d || 0); }
 
+/** Número gigante do save como texto; null/vazio viram "0". */
+function big(v) { return (v === null || v === undefined || v === '') ? '0' : String(v); }
+
 function buildView(data) {
   const heroesRaw    = (data.heroCollection || {}).heroes || {};
   const ancientsRaw  = (data.ancients || {}).ancients || {};
@@ -2349,6 +3155,7 @@ function buildView(data) {
     return {
       id,
       name: HERO_NAMES[id] || ('Hero #' + id),
+      image: HERO_NAMES[id] ? 'static/heroes/' + id + '.png' : '',
       level: num((h || {}).level),
       epicLevel: num((h || {}).epicLevel),
     };
@@ -2359,9 +3166,11 @@ function buildView(data) {
     return {
       id,
       name: ANCIENT_NAMES[id] || ('Ancient #' + id),
+      image: ANCIENT_IMAGES[id] || '',
       effect: ANCIENT_EFFECTS[id] || '',
+      removed: REMOVED_ANCIENTS.includes(id),
       level: num((a || {}).level),
-      spentHeroSouls: String((a || {}).spentHeroSouls ?? 0),
+      spentHeroSouls: big((a || {}).spentHeroSouls),
     };
   }).sort((a, b) => b.level - a.level);
 
@@ -2373,6 +3182,7 @@ function buildView(data) {
     return {
       id,
       name: OUTSIDER_NAMES[id],
+      image: OUTSIDER_IMAGES[id] || '',
       effect: OUTSIDER_EFFECTS[id] || '',
       level: num((o || {}).level),
       spentAS: num((o || {}).spentAncientSouls),
@@ -2381,7 +3191,8 @@ function buildView(data) {
 
   Object.keys(OUTSIDER_NAMES).map(Number).forEach(id => {
     if (!seen.has(id)) {
-      outsiders.push({ id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '', level: 0, spentAS: 0 });
+      outsiders.push({ id, name: OUTSIDER_NAMES[id], image: OUTSIDER_IMAGES[id] || '',
+                       effect: OUTSIDER_EFFECTS[id] || '', level: 0, spentAS: 0 });
     }
   });
   outsiders.sort((a, b) => a.id - b.id);
@@ -2390,10 +3201,11 @@ function buildView(data) {
     zone: num(data.highestFinishedZonePersist),
     highestZone: num(data.transcendentHighestFinishedZone),
     pretransHZ: num(data.pretranscendentHighestFinishedZone),
-    heroSouls: String(data.heroSouls ?? 0),
-    heroSoulsSpent: String(data.heroSoulsSpent ?? 0),
+    heroSouls: big(data.heroSouls),
+    heroSoulsSpent: big(data.heroSoulsSpent),
     ancientSouls: num(data.ancientSoulsTotal),
-    gold: String(data.gold ?? 0),
+    ancientSoulsAvailable: num(data.ancientSouls),
+    gold: big(data.gold),
     transcensions: num(data.numberOfTranscensions),
     ascensions: num(data.numAscensionsThisTranscension),
     rubies: num(data.rubies),
@@ -2421,21 +3233,51 @@ function affordableLevel(id, budget) {
     const mid = Math.floor((lo + hi + 1) / 2);
     if (outsiderCost(id, mid) <= budget) lo = mid; else hi = mid - 1;
   }
-  const cap = OUTSIDER_SOFT_CAP[id];
-  return cap ? Math.min(lo, cap) : lo;
+  [OUTSIDER_SOFT_CAP, OUTSIDER_MAX_LEVEL].forEach(caps => {
+    const cap = caps[id];
+    if (cap !== undefined) lo = Math.min(lo, cap);
+  });
+  return lo;
+}
+
+/** Transcendent Power (%): TP = 25 - 23 * e^(-0.0003 * AS), teto de 25%. */
+function transcendentPower(as) {
+  return TP_MAX - 23 * Math.exp(-0.0003 * Math.max(0, as || 0));
+}
+
+/** AS ganhas em uma transcensão: floor(5 * log10(HS sacrificadas)). */
+function ancientSoulsFromRun(heroSouls) {
+  const hs = parseFloat(heroSouls);
+  return (isFinite(hs) && hs >= 10) ? Math.floor(5 * Math.log10(hs)) : 0;
+}
+
+/** Nível de Borb que anula o acréscimo de monstros por zona até `hze`. */
+function borbTargetForZone(hze) {
+  return Math.max(0, Math.floor((parseFloat(hze) || 0) / ZONES_PER_BORB_LEVEL));
 }
 
 function optimizeOutsiders(totalAS, current, hze, playstyle) {
   totalAS = Math.max(0, Math.trunc(totalAS || 0));
   const useBorb = (hze || 0) >= BORB_MIN_HZE;
 
-  const plan = { 2: affordableLevel(2, totalAS * 0.12) };
+  const build = (typeof BUILDS !== 'undefined' && BUILDS[playstyle]) || null;
+  const plan = { 2: affordableLevel(2, totalAS * (build ? build.chor_share : 0.12)) };
   Object.entries(OUT_BASELINE).forEach(([id, lvl]) => { plan[id] = lvl; });
 
   let spent = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
   const remaining = Math.max(0, totalAS - spent);
 
-  const weights = Object.assign({}, OUT_RATIOS[playstyle] || OUT_RATIOS.idle);
+  const endgame = (hze || 0) >= ENDGAME_HZE;
+  const table = endgame ? OUT_ENDGAME_RATIOS : OUT_RATIOS;
+  const weights = Object.assign({},
+    build ? (endgame ? build.outsiders : build.outsiders_classic)
+          : (table[playstyle] || table.idle));
+  let left = remaining;
+  if (endgame) {
+    // Rhageist: alvo fixo e barato, fora da divisão por peso.
+    plan[7] = build ? build.rhageist : RHAGEIST_ENDGAME_LEVEL;
+    left = Math.max(0, left - outsiderCost(7, plan[7]));
+  }
   if (!useBorb) {
     const w = weights[6] || 0;
     delete weights[6];
@@ -2446,7 +3288,18 @@ function optimizeOutsiders(totalAS, current, hze, playstyle) {
 
   const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
   Object.entries(weights).forEach(([id, w]) => {
-    plan[id] = affordableLevel(id, remaining * (w / totalWeight));
+    plan[id] = affordableLevel(id, left * (w / totalWeight));
+  });
+
+  // Borb tem alvo exato: HZE / 5.000. Passar dele não compra zona nenhuma.
+  if (endgame && (plan[6] || 0) > 0) {
+    plan[6] = Math.min(plan[6], Math.max(1, borbTargetForZone(hze)));
+  }
+
+  // Outsider que a build não usa tem alvo 0, e não o nível atual: as
+  // Ancient Souls voltam inteiras no respec, que é grátis no jogo.
+  Object.keys(OUTSIDER_NAMES).forEach(id => {
+    if (plan[id] === undefined) plan[id] = 0;
   });
 
   const planned = Object.entries(plan).reduce((s, [id, l]) => s + outsiderCost(id, l), 0);
@@ -2457,82 +3310,230 @@ function optimizeOutsiders(totalAS, current, hze, playstyle) {
     const cur = (current.find(o => o.id === id) || {}).level || 0;
     const rec = Math.trunc(plan[id] ?? cur);
     return {
-      id, name: OUTSIDER_NAMES[id], effect: OUTSIDER_EFFECTS[id] || '',
+      id, name: OUTSIDER_NAMES[id], image: OUTSIDER_IMAGES[id] || '',
+      effect: OUTSIDER_EFFECTS[id] || '',
       current: cur, recommended: rec, delta: rec - cur, cost: outsiderCost(id, rec),
     };
   });
 
   const totalSpent = recommendations.reduce((s, r) => s + r.cost, 0);
+  const tp = transcendentPower(totalAS);
   const notes = [
-    useBorb
-      ? 'Borb recebe parte grande das AS — reduzir monstros por zona é o maior ganho no late game.'
-      : `Borb fica em 0: ele só compensa acima da zona ${BORB_MIN_HZE.toLocaleString('pt-BR')}.`,
-    'Xyliqil, K\'Ariqua e Orphalas rendem pouco e ficam fora do plano.',
+    `Transcendent Power: ${tp.toFixed(2)}% de ${TP_MAX}% ` + (tp >= 24.99
+      ? '(no teto — AS extras só valem como nível de outsider).'
+      : `(o teto chega perto dos 30.000 AS; você tem ${Math.trunc(totalAS).toLocaleString('pt-BR')}).`),
   ];
+  if (endgame) {
+    const target = borbTargetForZone(hze);
+    notes.push(`Borb ideal para a zona ${Math.trunc(hze).toLocaleString('pt-BR')}: nível ${target} `
+      + `(${outsiderCost(6, target).toLocaleString('pt-BR')} AS) — é o que anula os +0,1 monstro `
+      + 'por zona que o jogo soma a cada 500 zonas.');
+    notes.push('Perfil de end-game: a cada 500 zonas o jogo soma +0,1 monstro por zona e '
+      + '+0,4 monstro de vida no boss, e corta 2% de chance de primal e 2s do timer. '
+      + "Borb, K'Ariqua, Rhageist e Orphalas existem para desfazer isso — por isso "
+      + 'recebem peso aqui e não no perfil clássico.');
+  }
+  notes.push(useBorb
+    ? 'Borb recebe parte grande das AS — reduzir monstros por zona é o maior ganho no late game.'
+    : `Borb fica em 0: ele só compensa acima da zona ${BORB_MIN_HZE.toLocaleString('pt-BR')}.`);
+  notes.push(endgame
+    ? 'Xyliqil escala mal (1,5^nível sobre bônus de idle) e fica em 0.'
+    : "Xyliqil, K'Ariqua e Orphalas rendem pouco antes do end-game e ficam fora do plano.");
+  notes.push("Chor'gorloth trava no nível " + OUTSIDER_MAX_LEVEL[2]
+    + ' (' + outsiderCost(2, OUTSIDER_MAX_LEVEL[2]).toLocaleString('pt-BR') + ' AS); o plano para em '
+    + OUTSIDER_SOFT_CAP[2] + ', onde o desconto já passa de 95%.');
 
   return {
     recommendations, total_as: totalAS, total_as_spent: totalSpent,
-    as_remaining: totalAS - totalSpent, playstyle, use_borb: useBorb, notes,
+    as_remaining: totalAS - totalSpent, playstyle, use_borb: useBorb,
+    endgame_model: endgame, transcendent_power: Math.round(tp * 1000) / 1000, notes,
   };
 }
 
+/** Custo cumulativo em HS, pelas fórmulas reais do jogo. Sem o custo
+ *  de invocação (ver ancientSummonCost). */
 function ancientCost(id, level) {
   level = Math.trunc(level);
-  if (level <= 0) return 0;
-  if (ANCIENT_LINEAR_COST.includes(Number(id))) return level;
-  return level * (level + 1) / 2;
+  if (!isFinite(level) || level <= 0) return 0;
+  switch (ANCIENT_COST_MODEL[Number(id)] || 'triangular') {
+    case 'morgulis':    return level - 1;
+    case 'exponencial': return Math.pow(2, level + 1) - 4;
+    case 'potencia': {
+      const r = Math.sqrt(level);
+      return Math.max(0, Math.round(0.4 * level * level * r + 0.5 * level * r + 0.125 * r - 1.025));
+    }
+    default:            return level * (level + 1) / 2 - 1;
+  }
+}
+
+function ancientSummonCost(nth) {
+  if (nth <= 0) return 0;
+  return ANCIENT_SUMMON_COSTS[Math.min(nth, ANCIENT_SUMMON_COSTS.length) - 1];
+}
+
+/** Maior nível de um ancient que cabe no orçamento. */
+function ancientMaxLevel(id, budget) {
+  if (!(budget > 0)) return 0;
+  const cap = ANCIENT_MAX_LEVEL[Number(id)];
+  const model = ANCIENT_COST_MODEL[Number(id)] || 'triangular';
+  let hi;
+  if (cap) hi = cap;
+  else if (model === 'exponencial') hi = Math.max(1, Math.floor(Math.log2(budget + 4)) + 2);
+  else if (model === 'morgulis')    hi = Math.floor(budget) + 1;
+  else if (model === 'potencia')    hi = Math.max(1, Math.floor(Math.pow(budget / 0.4, 0.4)) + 2);
+  else                              hi = Math.max(1, Math.floor(Math.sqrt(budget * 2)) + 2);
+  let lo = 0;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (ancientCost(id, mid) <= budget) lo = mid; else hi = mid - 1;
+  }
+  return lo;
 }
 
 function optimizeAncients(heroSouls, current, playstyle, spentHS) {
   const unspent = Math.max(0, parseFloat(heroSouls) || 0);
   const totalHS = unspent + Math.max(0, spentHS || 0);
   const main = totalHS > 1 ? Math.max(0, Math.floor(Math.sqrt(totalHS)) - 1) : 0;
+  const endgame = totalHS >= ENDGAME_HS_THRESHOLD;
+
+  const build = (typeof BUILDS !== 'undefined' && BUILDS[playstyle]) || null;
+  const oom = build ? build.oom : (ANC_OOM[playstyle] || ANC_OOM.idle);
+  const ratios = build ? build.ratio : (ANC_RATIOS[playstyle] || ANC_RATIOS.idle);
+  const support = build ? build.support : ANC_LOG;
+  const supportShare = build ? build.support_share : SUPPORT_HS_SHARE;
 
   const plan = {};
-  Object.entries(ANC_RATIOS[playstyle] || ANC_RATIOS.idle).forEach(([id, ratio]) => {
-    plan[id] = Math.max(0, Math.trunc(main * ratio));
-  });
-
-  if (main > 1) {
-    const lnMain = Math.log(main);
-    Object.entries(ANC_LOG).forEach(([id, coef]) => {
-      plan[id] = Math.max(0, Math.trunc(coef * lnMain));
+  if (endgame) {
+    const logHS = Math.log10(totalHS);
+    Object.entries(oom).forEach(([id, coef]) => {
+      plan[id] = Math.max(0, Math.floor(Math.pow(10, coef * logHS)));
     });
-    plan[3] = Math.max(0, Math.trunc(SOLOMON_COEF * Math.pow(main, SOLOMON_EXP)));
+  } else {
+    Object.entries(ratios).forEach(([id, ratio]) => {
+      plan[id] = Math.max(0, Math.trunc(main * ratio));
+    });
   }
 
-  const planned = Object.entries(plan).reduce((s, [id, l]) => s + ancientCost(id, l), 0);
-  plan[16] = Math.max(0, Math.trunc(totalHS - planned));
+  // Suporte (custo 2^n): fatia fixa do orçamento, dividida por peso.
+  const pool = totalHS * supportShare;
+  const weightSum = Object.values(support).reduce((a, b) => a + b, 0) || 1;
+  Object.entries(support).forEach(([id, w]) => {
+    plan[id] = ancientMaxLevel(id, pool * w / weightSum);
+  });
+
+  REMOVED_ANCIENTS.forEach(id => { delete plan[id]; });
+  Object.entries(ANCIENT_MAX_LEVEL).forEach(([id, cap]) => {
+    if (plan[id] !== undefined) plan[id] = Math.min(plan[id], cap);
+  });
+
+  fitToBudget(plan, totalHS, endgame && build ? build.main_share : null);
+
+  const planned = Object.keys(plan).reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  const leftover = Math.max(0, totalHS - planned) * 0.999;
+  plan[16] = leftover >= 1 ? Math.floor(leftover) + 1 : 0;
 
   const ids = new Set(Object.keys(plan).map(Number));
   current.forEach(a => ids.add(a.id));
 
   let totalNeeded = 0;
-  const recommendations = [...ids].filter(id => plan[id] !== undefined || !SKILL_ANCIENTS.includes(id)).map(id => {
-    const cur = (current.find(a => a.id === id) || {}).level || 0;
-    const inPlan = plan[id] !== undefined;
-    // Hero Souls gastos não voltam: nunca sugerir rebaixar um ancient.
-    const rec = inPlan ? Math.max(cur, Math.trunc(plan[id])) : cur;
-    const cost = Math.max(0, ancientCost(id, rec) - ancientCost(id, cur));
-    totalNeeded += cost;
-    return {
-      id, name: ANCIENT_NAMES[id] || ('Ancient #' + id), effect: ANCIENT_EFFECTS[id] || '',
-      current: cur, recommended: rec, delta: rec - cur,
-      hs_cost: cost, affordable: cost <= unspent, in_plan: inPlan,
-    };
-  }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const recommendations = [...ids]
+    .filter(id => plan[id] !== undefined || !SKILL_ANCIENTS.includes(id))
+    .map(id => {
+      const cur = (current.find(a => a.id === id) || {}).level || 0;
+      const inPlan = plan[id] !== undefined;
+      // Hero Souls gastos não voltam: nunca sugerir rebaixar um ancient.
+      const rec = inPlan ? Math.max(cur, Math.trunc(plan[id])) : cur;
+      const cost = Math.max(0, ancientCost(id, rec) - ancientCost(id, cur));
+      totalNeeded += cost;
+      return {
+        id, name: ANCIENT_NAMES[id] || ('Ancient #' + id),
+        image: ANCIENT_IMAGES[id] || '',
+        effect: ANCIENT_EFFECTS[id] || '',
+        removed: REMOVED_ANCIENTS.includes(id),
+        current: cur, recommended: rec, delta: rec - cur,
+        hs_cost: cost, cost: ancientCost(id, rec),
+        affordable: cost <= unspent, in_plan: inPlan,
+      };
+    }).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  const notes = endgame
+    ? ['Modelo de end-game: cada ancient recebe uma fração da ordem de grandeza do total de Hero Souls (nível = 10^(coef × log10 HS)).']
+    : ['Base do cálculo: Hero Souls não gastos ≈ (nível do principal + 1)².'];
+  notes.push('Ancients de custo 2^n (Atman, Bubos, Dora, Kumawakamaru, Chronos, Dogcog, Fortuna) sobem com o logaritmo do principal — o custo dobra a cada nível.');
+  notes.push('Ancients de habilidade (Vaagur, Chawedo, Berserker…) ficam a seu critério.');
+  notes.push('Solomon, Khrysos, Thusia e Iris foram removidos do jogo e nunca entram no plano.');
 
   return {
     recommendations,
     main_level: main,
-    main_name: playstyle === 'active' ? 'Fragsworth' : 'Siyalatas',
-    hs_available: unspent, hs_total: totalHS,
-    total_hs_needed: totalNeeded, affordable: totalNeeded <= unspent, playstyle,
-    notes: [
-      'Base do cálculo: Hero Souls não gastos ≈ (nível do principal + 1)².',
-      'Ancients de habilidade (Vaagur, Chawedo, Berserker…) ficam a seu critério.',
-    ],
+    main_name: (ANCIENT_NAMES[build ? build.main : 5] || 'Siyalatas').split(',')[0],
+    build: playstyle,
+    build_label: build ? build.label : playstyle,
+    experimental: !!(build && build.experimental),
+    hs_available: unspent, hs_total: totalHS, plan_cost: planned + ancientCost(16, plan[16]),
+    total_hs_needed: totalNeeded, affordable: totalNeeded <= unspent,
+    endgame_model: endgame, playstyle, notes,
   };
+}
+
+/** Encolhe os ancients de custo triangular/potência até o plano caber. */
+function fitToBudget(plan, totalHS, mainShare) {
+  if (!(totalHS > 0)) { Object.keys(plan).forEach(id => { plan[id] = 0; }); return; }
+  const scalable = Object.keys(plan).filter(id => {
+    const m = ANCIENT_COST_MODEL[Number(id)] || 'triangular';
+    return m === 'triangular' || m === 'potencia';
+  });
+  if (!scalable.length) return;
+
+  const fixed = Object.keys(plan)
+    .filter(id => !scalable.includes(id))
+    .reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  // Com mainShare a fatia do grupo multiplicativo é fixada no que sobra
+  // depois do suporte 2^n; o resto é de Morgulis por construção.
+  let budget = totalHS - fixed;
+  if (mainShare != null) budget = budget * mainShare;
+  if (budget <= 0) { scalable.forEach(id => { plan[id] = 0; }); return; }
+
+  let cost = scalable.reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  for (let i = 0; i < 6; i++) {
+    if (!(cost > 0)) break;
+    if (mainShare == null && cost <= budget) break;
+    if (mainShare != null && cost >= budget * 0.99 && cost <= budget) break;
+    const factor = Math.sqrt(budget / cost) * 0.999;
+    scalable.forEach(id => { plan[id] = Math.max(0, Math.floor(plan[id] * factor)); });
+    cost = scalable.reduce((s, id) => s + ancientCost(id, plan[id]), 0);
+  }
+}
+
+/** Comparação entre builds, calculada no próprio navegador.
+ *  Mesma forma de resposta que /api/compare na versão Flask. */
+function buildComparison() {
+  if (!RAW_SAVE || typeof BUILDS === 'undefined') return null;
+  const spentHS = SAVE_DATA.ancients.reduce(
+    (s, a) => s + (parseFloat(a.spentHeroSouls) || 0), 0);
+  const hze = parseFloat(SAVE_DATA.highestZone) || 0;
+
+  const rows = BUILD_ORDER.map(key => {
+    const anc = optimizeAncients(SAVE_DATA.heroSouls, SAVE_DATA.ancients, key, spentHS);
+    const out = optimizeOutsiders(SAVE_DATA.ancientSouls, SAVE_DATA.outsiders, hze, key);
+    const ancients = {}, ancientCosts = {}, outsiders = {}, outsiderCosts = {};
+    anc.recommendations.filter(r => r.in_plan).forEach(r => {
+      ancients[r.id] = r.recommended;
+      ancientCosts[r.id] = r.cost;
+    });
+    out.recommendations.forEach(r => {
+      outsiders[r.id] = r.recommended;
+      outsiderCosts[r.id] = r.cost;
+    });
+    return {
+      id: key, label: BUILDS[key].label, short: BUILDS[key].short,
+      experimental: BUILDS[key].experimental,
+      ancients, ancient_costs: ancientCosts,
+      plan_cost: anc.plan_cost, total_hs: anc.hs_total,
+      outsiders, outsider_costs: outsiderCosts, total_as: out.total_as,
+    };
+  });
+  return { builds: rows, hze };
 }
 
 function nextMilestone(level) {
@@ -2651,6 +3652,61 @@ function setEntityLevel(kind, id, level) {
   collection[key].id = collection[key].id ?? Number(id);
 }
 
+// ── Contabilidade das almas ───────────────────────────────────
+// O jogo mantém `livres + Σ gastos = total ganho`. Gravar só o nível
+// quebra essa identidade e o jogo recusa (ou presenteia) almas na
+// importação. Espelha _resync_ancients / _resync_outsiders do backend.
+
+function resyncAncients() {
+  const coll = (RAW_SAVE.ancients || {}).ancients || {};
+  const entries = Object.entries(coll).filter(([, e]) => e && typeof e === 'object');
+  if (!entries.length) return;
+
+  // Ordem de invocação: purchaseTime e, no empate, o ID.
+  const order = entries.slice().sort((a, b) =>
+    (parseFloat(a[1].purchaseTime) || 0) - (parseFloat(b[1].purchaseTime) || 0) ||
+    Number(a[1].id ?? a[0]) - Number(b[1].id ?? b[0]));
+  const summon = {};
+  order.forEach(([key], i) => { summon[key] = ancientSummonCost(i + 1); });
+
+  const oldSpent = entries.reduce((s, [, e]) => s + (parseFloat(e.spentHeroSouls) || 0), 0);
+  const earned = (parseFloat(RAW_SAVE.heroSouls) || 0) + oldSpent;
+
+  let spent = 0;
+  entries.forEach(([key, e]) => {
+    const id = Number(e.id ?? key);
+    const cost = ancientCost(id, Math.trunc(parseFloat(e.level) || 0)) + summon[key];
+    e.spentHeroSouls = String(cost);
+    spent += cost;
+  });
+
+  RAW_SAVE.heroSouls = String(Math.max(0, earned - spent));
+  if (RAW_SAVE.heroSoulsSpent !== null && RAW_SAVE.heroSoulsSpent !== undefined) {
+    RAW_SAVE.heroSoulsSpent = String(spent);
+  }
+}
+
+function resyncOutsiders() {
+  const coll = (RAW_SAVE.outsiders || {}).outsiders || {};
+  let spent = 0;
+  Object.entries(coll).forEach(([key, e]) => {
+    if (!e || typeof e !== 'object') return;
+    const id = Number(e.id ?? key);
+    const cost = outsiderCost(id, Math.trunc(parseFloat(e.level) || 0));
+    e.spentAncientSouls = cost;
+    spent += cost;
+  });
+
+  let earned = parseFloat(RAW_SAVE.ancientSoulsTotal) || 0;
+  if (earned <= 0) {
+    earned = (parseFloat(RAW_SAVE.ancientSouls) || 0) + spent;
+    RAW_SAVE.ancientSoulsTotal = earned;
+  }
+  RAW_SAVE.ancientSouls = Math.max(0, earned - spent);
+}
+
+const RESYNC = { ancient: resyncAncients, outsider: resyncOutsiders };
+
 function applyEntity(kind, id) {
   if (!requireSave()) return;
   const input = document.getElementById(`${kind}-${id}`);
@@ -2658,6 +3714,7 @@ function applyEntity(kind, id) {
   if (isNaN(level) || level < 0) { toast('Nível inválido.', 'error'); return; }
 
   setEntityLevel(kind, id, level);
+  if (RESYNC[kind]) RESYNC[kind]();
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
   pushHistory();
@@ -2673,6 +3730,8 @@ function applyQuickEdit() {
   if (as_)  RAW_SAVE.ancientSoulsTotal = parseFloat(as_) || 0;
   if (zone) RAW_SAVE.highestFinishedZonePersist = parseInt(zone, 10) || 0;
   if (gold) RAW_SAVE.gold = String(gold);
+  // Mexer no total de AS muda o saldo livre; refaz a conta.
+  if (as_) resyncOutsiders();
 
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
@@ -2691,6 +3750,9 @@ function applyOptimizer() {
 
   if (!applied) { toast('Nada para aplicar.', 'info'); return; }
 
+  resyncAncients();
+  resyncOutsiders();
+
   SAVE_DATA = buildView(RAW_SAVE);
   renderAll();
   pushHistory();
@@ -2703,14 +3765,7 @@ function applyOptimizer() {
 // ─────────────────────────────────────────────────────────────
 
 let lastPlan = null;
-let currentPlaystyle = 'idle';
-
-function setPlaystyle(ps, btn) {
-  currentPlaystyle = ps;
-  document.querySelectorAll('.playstyle-tab').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  runOptimizer();
-}
+let currentPlaystyle = (typeof DEFAULT_BUILD !== 'undefined') ? DEFAULT_BUILD : 'idle';
 
 function runOptimizer() {
   const el = document.getElementById('optimizer-results');

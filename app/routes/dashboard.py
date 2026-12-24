@@ -33,6 +33,8 @@ def index():
     except Exception as exc:  # noqa: BLE001
         logger.warning("Importação falhou: %s", exc)
 
+    # Só regenera o JSON quando o arquivo do jogo é mais novo que ele —
+    # senão um F5 descartaria tudo o que foi editado na interface.
     latest = get_latest_save_path()
     if latest:
         generate_json(latest)

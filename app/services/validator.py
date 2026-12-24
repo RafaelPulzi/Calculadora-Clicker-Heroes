@@ -20,6 +20,15 @@ NUMERIC_FIELDS = [
 ]
 
 
+def _is_number(value) -> bool:
+    if value is None or value == "":
+        return False
+    try:
+        return float(str(value)) == float(str(value))  # descarta NaN
+    except (TypeError, ValueError):
+        return False
+
+
 def validate_save(data: dict) -> list[str]:
     """Devolve a lista de erros. Lista vazia = save válido."""
     errors: list[str] = []
@@ -77,8 +86,8 @@ def validation_report(data: dict) -> list[dict]:
         ("Coleção de heróis presente", len(heroes) > 0, False),
         ("Dados de ancients presentes", isinstance(ancients, dict), False),
         ("Dados de outsiders presentes", isinstance(outsiders, dict), False),
-        ("Zona é numérica", "highestFinishedZonePersist" in data, False),
-        ("Ancient Souls é numérico", "ancientSoulsTotal" in data, False),
+        ("Zona é numérica", _is_number(data.get("highestFinishedZonePersist")), False),
+        ("Ancient Souls é numérico", _is_number(data.get("ancientSoulsTotal")), False),
         ("Campo de ouro presente", data.get("gold") not in (None, ""), False),
         ("Transcensões válidas", to_float(data.get("numberOfTranscensions", 0)) >= 0, True),
         ("Estrutura sem erros", not errors, False),

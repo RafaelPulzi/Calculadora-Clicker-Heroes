@@ -310,23 +310,111 @@
   }
 }
 
-/* ─── Cartões de herói: nome legível, meta em uma linha ───── */
+/* ─── Cartões de herói ─────────────────────────────────────
+   O nome é cortado em duas linhas. `-webkit-line-clamp` só corta de
+   verdade com `overflow: hidden`; com `overflow: visible` a terceira
+   linha vazava por cima do "ID · Gilds" logo abaixo.
+   Os cartões têm altura mínima fixa para a grade não ficar irregular
+   entre nomes de uma e de duas linhas.                                */
 
-.heroes-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.heroes-grid {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.hero-card {
+  min-height: 74px;
+  padding: 12px 14px;
+  gap: 12px;
+  align-items: center;
+}
+
+.hero-info {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
 
 .hero-name {
-  white-space: normal;
-  overflow: visible;
-  text-overflow: clip;
+  margin-bottom: 0;
   line-height: 1.25;
+  max-height: 2.5em;          /* exatamente duas linhas */
+  white-space: normal;
+  text-overflow: ellipsis;
+  overflow: hidden;           /* indispensável para o line-clamp cortar */
   display: -webkit-box;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
 }
 
-.hero-meta { white-space: nowrap; }
-.hero-info { min-width: 0; }
+.hero-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.hero-avatar,
+.hero-level-badge,
+.hero-edit-btn,
+.hero-card .inline-edit { flex-shrink: 0; }
+
+/* ─── Sprite nas tabelas de ancients e outsiders ──────────── */
+
+.entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.entity-sprite {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  object-fit: contain;
+  padding: 2px;
+}
+
+.entity-label { min-width: 0; flex: 1; }
+
+.entity-name {
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: break-word;   /* quebra só quando a palavra não cabe */
+  hyphens: none;
+}
+
+.entity-tag {
+  display: inline-block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0 4px;
+}
+
+.optimizer-row .entity-sprite { width: 24px; height: 24px; }
+.optimizer-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.optimizer-name > span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 560px) {
+  .entity-sprite { display: none; }
+}
 
 /* ─── Barra de orçamento: rótulo sem quebrar ──────────────── */
 
@@ -337,3 +425,102 @@
 
 .section-divider + .section-header { margin-top: 4px; }
 .timeline { margin-top: 4px; }
+
+/* ─── Números gigantes nos cartões do dashboard ────────────
+   "1.00e+100" não cabia em 22px e vazava para fora do cartão.  */
+
+.stats-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+.stat-card { min-width: 0; overflow: hidden; }
+
+.stat-value {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-value.is-long { font-size: 17px; letter-spacing: -0.02em; }
+
+.stat-sub,
+.stat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Seletor de builds ───────────────────────────────────────────── */
+.build-picker {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.build-picker-label {
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--text-muted); white-space: nowrap;
+}
+.build-select {
+  appearance: none; -webkit-appearance: none;
+  background: var(--bg-card); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 30px 7px 11px; font: inherit; font-size: 12.5px;
+  cursor: pointer; max-width: 240px; min-width: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.5 6 8.5 10 4.5' fill='none' stroke='%238b8b9e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+  background-size: 12px;
+}
+.build-select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+/* ── Painel "como construir" ─────────────────────────────────────── */
+.build-guide {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 15px 17px; margin-bottom: 14px;
+}
+.build-guide-head {
+  display: flex; align-items: baseline; gap: 9px;
+  flex-wrap: wrap; margin-bottom: 3px;
+}
+.build-guide-title { font-size: 15px; font-weight: 700; }
+.build-guide-flag {
+  font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+}
+.build-guide-flag.is-exp {
+  background: rgba(214, 158, 46, .16); color: #e0ad4e;
+  border: 1px solid rgba(214, 158, 46, .32);
+}
+.build-guide-flag.is-std {
+  background: rgba(99, 179, 237, .14); color: #7cc1f0;
+  border: 1px solid rgba(99, 179, 237, .3);
+}
+.build-guide-summary {
+  font-size: 12.5px; color: var(--text-secondary); line-height: 1.5;
+}
+.build-guide-meta {
+  font-size: 11.5px; color: var(--text-muted);
+  line-height: 1.55; margin-top: 8px;
+}
+.build-guide-meta b { color: var(--text-secondary); font-weight: 600; }
+.build-guide-steps {
+  margin: 12px 0 0; padding: 0; list-style: none;
+  counter-reset: build-step;
+}
+.build-guide-steps li {
+  counter-increment: build-step;
+  position: relative; padding: 0 0 0 26px; margin-bottom: 7px;
+  font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+}
+.build-guide-steps li::before {
+  content: counter(build-step);
+  position: absolute; left: 0; top: 1px;
+  width: 17px; height: 17px; border-radius: 5px;
+  background: var(--bg-card-hover); color: var(--text-muted);
+  font-size: 9.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.build-guide-steps li:last-child { margin-bottom: 0; }
+
+/* ── Gráficos de end-game ────────────────────────────────────────── */
+.chart-card-wide { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .build-picker { width: 100%; }
+  .build-select { max-width: none; flex: 1; }
+}

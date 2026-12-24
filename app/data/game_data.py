@@ -113,14 +113,14 @@ ANCIENT_NAMES = {
 }
 
 ANCIENT_EFFECTS = {
-    3: "+5% a +1% Hero Souls por boss primal, por nível",
+    3: "[removido do jogo] +5% a +1% Hero Souls por boss primal, por nível",
     4: "+25% a +15% de ouro em idle, por nível",
     5: "+25% a +15% de DPS em idle, por nível",
-    6: "Ouro inicial após ascensão",
-    7: "Melhora a habilidade Metal Detector",
+    6: "[removido do jogo] Ouro inicial após ascensão (nível máx. 10)",
+    7: "[removido do jogo] +% vida dos baús durante Golden Clicks",
     8: "+5% de todo o ouro, por nível",
     9: "+50% de ouro de baús, por nível",
-    10: "+15% de ouro de bosses primais, por nível",
+    10: "+% de ouro vindo de Golden Clicks, por nível",
     11: "-2% no custo de upgrade de heróis, por nível",
     12: "+2.5% de chance de ouro x10, por nível",
     13: "+ chance de boss primal, por nível",
@@ -133,24 +133,96 @@ ANCIENT_EFFECTS = {
     20: "-5% no cooldown das habilidades, por nível",
     21: "-1 monstro por zona, por nível",
     22: "+2s em Clickstorm",
-    23: "+2s em Powersurge",
-    24: "+2s em Super Clicks",
+    23: "+2s em Super Clicks",
+    24: "+2s em Powersurge",
     25: "+2s em Lucky Strikes",
-    26: "+2s em Metal Detector",
-    27: "+2s em Golden Clicks",
-    28: "+15% no bônus de gild, por nível",
-    29: "+1% de DPS por nível enquanto clica",
-    30: "Começa a run em uma zona mais alta",
+    26: "+2s em Golden Clicks",
+    27: "+2s em Metal Detector",
+    28: "+2% de DPS de gild por gild, por nível",
+    29: "+0.01% de DPS por combo de cliques, por nível",
+    30: "[removido do jogo] +1 zona inicial disponível após ascender",
     31: "+ chance de rubi dobrado em clickables",
     32: "+10% de DPS por Auto Clicker ocioso, por nível",
 }
 
-#: Ancients cujo custo por nível é ``nível`` HS (cumulativo n(n+1)/2).
-#: Morgulis é o único linear (1 HS por nível, bônus proporcional).
+# ─────────────────────────────────────────────────────────────
+#  CUSTOS REAIS (conferidos na wiki oficial — página "Ancients")
+#
+#  n = nível de destino.
+#
+#   "triangular"  incremental n       cumulativo n(n+1)/2 - 1
+#   "exponencial" incremental 2^n     cumulativo 2^(n+1) - 4
+#   "morgulis"    incremental 1       cumulativo n - 1
+#   "potencia"    incremental n^1.5   cumulativo 0.4n^2.5 + 0.5n^1.5 + 0.125n^0.5
+#
+#  Atenção: o ``spentHeroSouls`` gravado no save é
+#  ``custo de invocação + custo cumulativo de nível`` — ver
+#  ``ANCIENT_SUMMON_COSTS``.
+# ─────────────────────────────────────────────────────────────
+
+ANCIENT_COST_MODEL = {
+    # triangular (n por nível)
+    4: "triangular",   # Libertas
+    5: "triangular",   # Siyalatas
+    8: "triangular",   # Mammon
+    9: "triangular",   # Mimzee
+    10: "triangular",  # Pluto
+    15: "triangular",  # Bhaal
+    19: "triangular",  # Fragsworth
+    28: "triangular",  # Argaiv
+    # exponencial (2^n por nível)
+    11: "exponencial",  # Dogcog
+    12: "exponencial",  # Fortuna
+    13: "exponencial",  # Atman
+    14: "exponencial",  # Dora
+    17: "exponencial",  # Chronos
+    18: "exponencial",  # Bubos
+    20: "exponencial",  # Vaagur
+    21: "exponencial",  # Kumawakamaru
+    22: "exponencial",  # Chawedo
+    23: "exponencial",  # Hecatoncheir
+    24: "exponencial",  # Berserker
+    25: "exponencial",  # Sniperino
+    26: "exponencial",  # Kleptos
+    27: "exponencial",  # Energon
+    31: "exponencial",  # Revolc
+    # 1 HS por nível
+    16: "morgulis",     # Morgulis
+    # n^1.5 por nível
+    29: "potencia",     # Juggernaut
+    32: "potencia",     # Nogardnit
+    # removidos do jogo — mantidos só para saves antigos
+    3: "triangular",    # Solomon
+    6: "triangular",    # Khrysos
+    7: "triangular",    # Thusia
+    30: "exponencial",  # Iris
+}
+
+#: Custo em HS para invocar o 1º, 2º, … 26º ancient.
+#: O save soma esse valor ao ``spentHeroSouls`` da entidade.
+ANCIENT_SUMMON_COSTS = (
+    1, 2, 4, 8, 16, 35, 70, 125, 250, 500, 800, 1_200, 1_700, 2_200,
+    2_750, 3_400, 4_100, 5_000, 6_000, 7_500, 10_000, 12_500, 16_000,
+    25_000, 35_000, 50_000,
+)
+
+#: Ancients retirados do jogo (patch 1.0 e 1.0e10). Só aparecem em saves
+#: antigos; o otimizador nunca recomenda subir nenhum deles.
+REMOVED_ANCIENTS = {3, 6, 7, 30}
+
+#: Khrysos é o único ancient que ficou com nível máximo.
+ANCIENT_MAX_LEVEL = {6: 10}
+
+#: Compatibilidade: ancients cujo custo por nível é 1 HS.
 ANCIENT_LINEAR_COST = {16}
 
 #: Ancients de habilidade — nível é escolha do jogador, o otimizador não mexe.
-SKILL_ANCIENTS = {20, 22, 23, 24, 25, 26, 27, 31, 6, 7, 30}
+SKILL_ANCIENTS = {20, 22, 23, 24, 25, 26, 27, 31}
+
+#: Caminho do sprite de cada ancient, relativo à raiz do site.
+ANCIENT_IMAGES = {
+    aid: f"static/ancients/Ancient{aid:04d}.png" for aid in ANCIENT_NAMES
+}
 
 # ─────────────────────────────────────────────────────────────
 #  OUTSIDERS (9 no total; o ID 4 não existe no jogo)
@@ -183,8 +255,17 @@ OUTSIDER_EFFECTS = {
 #: Outsiders cujo custo por nível é 1 AS (cumulativo = nível).
 OUTSIDER_LINEAR_COST = {3}
 
-#: Teto prático recomendado pela comunidade.
+#: Teto prático recomendado pela comunidade (não é limite do jogo).
 OUTSIDER_SOFT_CAP = {2: 60}
+
+#: Limite real do jogo. Chor'gorloth trava no nível 150 (11.325 AS).
+OUTSIDER_MAX_LEVEL = {2: 150}
+
+#: Caminho do sprite de cada outsider, relativo à raiz do site.
+#: ``Outsider0004.png`` existe nos assets mas o ID 4 não é um outsider.
+OUTSIDER_IMAGES = {
+    oid: f"static/outsiders/Outsider{oid:04d}.png" for oid in OUTSIDER_NAMES
+}
 
 
 def hero_name(hero_id) -> str:
@@ -206,3 +287,25 @@ def outsider_name(outsider_id) -> str:
         return OUTSIDER_NAMES.get(int(outsider_id), f"Outsider #{outsider_id}")
     except (TypeError, ValueError):
         return f"Outsider #{outsider_id}"
+
+
+def ancient_image(ancient_id) -> str:
+    try:
+        return ANCIENT_IMAGES.get(int(ancient_id), "")
+    except (TypeError, ValueError):
+        return ""
+
+
+def outsider_image(outsider_id) -> str:
+    try:
+        return OUTSIDER_IMAGES.get(int(outsider_id), "")
+    except (TypeError, ValueError):
+        return ""
+
+
+def hero_image(hero_id) -> str:
+    try:
+        hid = int(hero_id)
+    except (TypeError, ValueError):
+        return ""
+    return f"static/heroes/{hid}.png" if hid in HERO_NAMES else ""
